@@ -207,6 +207,7 @@ export const table: Messages<typeof es> = {
     finished: 'Finished',
     stateActive: 'Active',
     statePaused: 'Paused',
+    stateNew: 'Not started',
     stateFinished: 'Finished',
     playerOne: '{{count}} player',
     playerMany: '{{count}} players',

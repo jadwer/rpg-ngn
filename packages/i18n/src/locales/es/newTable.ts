@@ -16,6 +16,7 @@ export const newTable = {
   directorDeJuego: 'GM',
   premisa: 'Premisa',
   premisaDeLaMesa: 'Premisa de la mesa',
-  laMesaYaExiste: 'La mesa ya existe. Invita a tus amigos ahora o después desde el mando del anfitrión; cuando quieras, entra y abre la sesión.',
+  laMesaYaExiste: 'La mesa ya existe. Invita a tus amigos ahora o después, desde Jugadores; cuando quieras, entra e inicia la partida.',
+  eligePersonaje: 'Falta elegir tu personaje, o "Sin personaje" si solo vas a mirar y dirigir.',
   invitar: 'Invitar',
 }

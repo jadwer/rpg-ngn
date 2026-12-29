@@ -205,6 +205,7 @@ export const table = {
     finished: 'Finalizadas',
     stateActive: 'Activa',
     statePaused: 'En pausa',
+    stateNew: 'Sin empezar',
     stateFinished: 'Finalizada',
     playerOne: '{{count}} jugador',
     playerMany: '{{count}} jugadores',

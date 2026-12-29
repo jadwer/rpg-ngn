@@ -76,7 +76,7 @@ function RegisterPageForm() {
         <div className="card stack">
           <p>{pending}</p>
           <p className="hint">{t('auth.afterVerify')}</p>
-          <Link href="/entrar" className="btn primary">
+          <Link href={`/entrar?volver=${encodeURIComponent(destino)}`} className="btn primary">
             {t('auth.goSignIn')}
           </Link>
         </div>

@@ -28,6 +28,16 @@ export function stateLabel(state: Exclude<TableFilter, 'todas'>): string {
   return { activas: t('table.list.stateActive'), pausa: t('table.list.statePaused'), finalizadas: t('table.list.stateFinished') }[state]
 }
 
+/** La mesa se creo y nadie ha jugado: va con las que estan en pausa, pero no se llama asi. */
+export function neverPlayed(table: ListedTable & Pick<TableSummary, 'headSeq'>): boolean {
+  return tableState(table) === 'pausa' && table.headSeq === 0
+}
+
+/** El estado que se lee en la tarjeta de una mesa. */
+export function tableStateLabel(table: ListedTable & Pick<TableSummary, 'headSeq'>): string {
+  return neverPlayed(table) ? t('table.list.stateNew') : stateLabel(tableState(table))
+}
+
 export function filterCounts(tables: readonly ListedTable[]): Record<TableFilter, number> {
   const counts: Record<TableFilter, number> = { todas: 0, activas: 0, pausa: 0, finalizadas: 0 }
   for (const t of tables) {

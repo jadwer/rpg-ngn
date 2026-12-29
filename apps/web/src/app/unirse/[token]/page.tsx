@@ -63,7 +63,15 @@ export default function UnirsePage() {
     }
   }, [token, anonClient])
 
+  const volver = `volver=${encodeURIComponent(`/unirse/${token}`)}`
+  const sinSesion = !session.client && session.stage.name === 'anonymous'
+
   const entrar = async () => {
+    // Quien abre un enlace sin sesion casi siempre es nuevo: a crear cuenta, y vuelve aqui.
+    if (sinSesion) {
+      router.push(`/crear-cuenta?${volver}`)
+      return
+    }
     setBusy(true)
     setError(null)
     try {
@@ -71,8 +79,8 @@ export default function UnirsePage() {
       router.push(`/mesas/${tableId}`)
     } catch (caught) {
       if (caught instanceof ApiError && caught.isUnauthorized) {
-        // Sin sesion: que vuelva aqui despues de entrar o registrarse.
-        router.push(`/entrar?volver=${encodeURIComponent(`/unirse/${token}`)}`)
+        // La sesion caduco: ya tiene cuenta, que entre y vuelva aqui.
+        router.push(`/entrar?${volver}`)
         return
       }
       setError(caught instanceof Error ? caught.message : String(caught))
@@ -123,6 +131,11 @@ export default function UnirsePage() {
               {busy ? <span className="spinner" aria-hidden /> : null}
               {preview.alreadyMember ? t('play.goToTable') : t('play.joinTable')}
             </button>
+            {sinSesion ? (
+              <Link href={`/entrar?${volver}`} className="btn">
+                {t('cta.yaTengoCuenta')}
+              </Link>
+            ) : null}
           </div>
 
           {!session.client ? (

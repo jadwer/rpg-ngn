@@ -13,6 +13,11 @@ export function ServerField({ value, onChange }: { value: string; onChange: (val
   const [open, setOpen] = useState(false)
   const sameOrigin = typeof window !== 'undefined' && value.trim().replace(/\/+$/, '') === window.location.origin
 
+  // En la direccion de siempre no hay nada que contar. Quien monta su propia
+  // API llega al campo con `?servidor`.
+  const asked = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('servidor')
+  if (!open && !asked && (sameOrigin || !value)) return null
+
   if (!open) {
     return (
       <p className="hint" style={{ margin: 0 }}>

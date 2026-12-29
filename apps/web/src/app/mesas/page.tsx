@@ -2,7 +2,7 @@
 
 import { language, t } from '@rpg-ngn/i18n'
 import { ApiError, memberOf, packArtUrl, packPortraitUrl, type ApiClient, type PackCharacter, type PackOption, type TableSummary } from '@rpg-ngn/api-client'
-import { characterNameFrom, filterCounts, filterLabel, filterTables, inviteTokenFrom, pendingReceived, relativeTime, seatLabel, stateLabel, TABLE_FILTERS, tableState, worldOf, worldTags, type TableFilter } from '@rpg-ngn/ui-logic'
+import { characterNameFrom, filterCounts, filterLabel, filterTables, inviteTokenFrom, pendingReceived, relativeTime, neverPlayed, seatLabel, TABLE_FILTERS, tableState, tableStateLabel, worldOf, worldTags, type TableFilter } from '@rpg-ngn/ui-logic'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -11,6 +11,7 @@ import { RequireSession } from '../../components/RequireSession'
 import { ChronicleShortcuts } from '../../components/ChronicleShortcuts'
 import { RetireTable } from '../../components/RetireTable'
 import { AppShell } from '../../components/shell/AppShell'
+import { VerifyEmailNotice } from '../../components/VerifyEmailNotice'
 import { ShellIcon } from '../../components/shell/icons'
 import { PACK_ID } from '../../lib/pack'
 import { usePack } from '../../lib/usePack'
@@ -162,6 +163,8 @@ function Tables({ client, user, unauthorized }: { client: ApiClient; user: Store
         </Link>
       ) : null}
 
+      <VerifyEmailNotice client={client} />
+
       <div className="mesas-filtros" role="tablist" aria-label={t('tablesPage.filtrarMesas')}>
         {TABLE_FILTERS.map((f) => (
           <button key={f} type="button" role="tab" aria-selected={filter === f} className={filter === f ? 'active' : undefined} onClick={() => setFilter(f)}>
@@ -199,7 +202,7 @@ function Tables({ client, user, unauthorized }: { client: ApiClient; user: Store
                   <Link href={`/mesas/${table.id}`} className="nombre">
                     {table.name}
                   </Link>
-                  <span className={`estado ${state}`}>{stateLabel(state)}</span>
+                  <span className={`estado ${state}`}>{tableStateLabel(table)}</span>
                 </div>
                 <div className="asiento">{seatLabel(me, nameOf)}</div>
                 {world?.catalog ? (
@@ -230,7 +233,7 @@ function Tables({ client, user, unauthorized }: { client: ApiClient; user: Store
                 <div className="botones">
                   <Link href={`/mesas/${table.id}`} className="btn primary">
                     <ShellIcon name="jugar" />
-                    {t('tablesPage.continuar')}
+                    {neverPlayed(table) ? t('tablesPage.entrar') : t('tablesPage.continuar')}
                   </Link>
                   <details className="opciones" onToggle={(e) => {
                       // Se lee antes: dentro del setState el evento ya no tiene currentTarget (y la pagina se caia, 02-10).

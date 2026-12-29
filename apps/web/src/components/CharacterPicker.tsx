@@ -8,7 +8,8 @@ interface Props {
   characters: readonly Character[]
   /** Personajes que ya juega alguien (no se pueden elegir), con el nombre de quien. */
   taken?: ReadonlyMap<string, string> | undefined
-  value: string | null
+  /** `null` es "sin personaje"; `undefined`, que todavia no se elige. */
+  value: string | null | undefined
   onChange: (characterId: string | null) => void
   /** Permite dejarlo sin personaje (anfitrion que solo mira). */
   allowNone?: boolean | undefined

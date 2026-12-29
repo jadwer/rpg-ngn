@@ -4,6 +4,9 @@ import { t } from '@rpg-ngn/i18n'
 import { ApiError, type ApiClient } from '@rpg-ngn/api-client'
 import { useEffect, useState } from 'react'
 
+/** Los roles a los que la API deja crear mesas sin confirmar. */
+const EXEMPT = ['god', 'admin']
+
 /**
  * Aviso de correo sin confirmar, con el boton para pedir el enlace otra vez.
  * Confirmarlo es lo que hace falta para crear mesas (ser anfitrion); entrar a
@@ -16,12 +19,21 @@ export function VerifyEmailNotice({ client }: { client: ApiClient }) {
 
   useEffect(() => {
     let alive = true
-    client
-      .profile()
-      .then((p) => alive && setVerified(p.emailVerified))
-      .catch(() => alive && setVerified(true))
+    const check = () =>
+      void client
+        .profile()
+        .then((p) => alive && setVerified(p.emailVerified || (p.role !== null && EXEMPT.includes(p.role))))
+        // Sin respuesta no se afirma nada: se queda como estaba.
+        .catch(() => undefined)
+    check()
+    // Se confirma en otra pestaña o en el correo: al volver, el aviso se quita solo.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') check()
+    }
+    document.addEventListener('visibilitychange', onVisible)
     return () => {
       alive = false
+      document.removeEventListener('visibilitychange', onVisible)
     }
   }, [client])
 
@@ -50,7 +62,7 @@ export function VerifyEmailNotice({ client }: { client: ApiClient }) {
       <div className="row">
         <button type="button" className="btn primary" disabled={busy} onClick={() => void resend()}>
           {busy ? <span className="spinner" aria-hidden /> : null}
-          Enviarme el enlace otra vez
+          {t('verifyNotice.reenviar')}
         </button>
       </div>
     </div>

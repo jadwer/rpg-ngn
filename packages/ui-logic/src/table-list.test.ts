@@ -1,6 +1,6 @@
 import type { WorldCatalog } from '@rpg-ngn/api-client'
 import { describe, expect, it } from 'vitest'
-import { filterCounts, filterLabel, filterTables, relativeTime, tableState, worldTags } from './table-list.js'
+import { filterCounts, filterLabel, filterTables, relativeTime, tableState, worldTags, neverPlayed, tableStateLabel } from './table-list.js'
 
 const t = (id: string, status: string, sessionOpen: boolean, lastActivityAt: string | null) => ({ id, status, sessionOpen, lastActivityAt })
 
@@ -47,5 +47,18 @@ describe('mesas con la historia terminada (docs/26, H4)', () => {
   it('una mesa terminada cuenta como finalizada aunque siga activa', () => {
     expect(tableState({ id: '1', status: 'active', sessionOpen: false, lastActivityAt: null, finishedAt: '2026-10-04T12:00:00Z' })).toBe('finalizadas')
     expect(tableState({ id: '2', status: 'active', sessionOpen: false, lastActivityAt: null, finishedAt: null })).toBe('pausa')
+  })
+})
+
+describe('mesa recien creada', () => {
+  const mesa = { id: '1', status: 'active', sessionOpen: false, lastActivityAt: null, headSeq: 0 }
+  it('dice "Sin empezar" hasta que se juega', () => {
+    expect(neverPlayed(mesa)).toBe(true)
+    expect(tableStateLabel(mesa)).toBe('Sin empezar')
+    expect(tableStateLabel({ ...mesa, headSeq: 12 })).toBe('En pausa')
+    expect(tableStateLabel({ ...mesa, headSeq: 1, sessionOpen: true })).toBe('Activa')
+  })
+  it('archivada sin jugarse sigue siendo finalizada', () => {
+    expect(neverPlayed({ ...mesa, status: 'archived' })).toBe(false)
   })
 })

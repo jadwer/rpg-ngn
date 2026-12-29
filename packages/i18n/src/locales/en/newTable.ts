@@ -18,6 +18,7 @@ export const newTable: Messages<typeof es> = {
   directorDeJuego: 'Game master',
   premisa: 'Premise',
   premisaDeLaMesa: 'Table premise',
-  laMesaYaExiste: 'The table already exists. Invite your friends now or later from the host controls; whenever you want, come in and open the session.',
+  laMesaYaExiste: 'The table already exists. Invite your friends now or later, from Players; whenever you want, come in and start the game.',
+  eligePersonaje: 'Choose your character, or "No character" if you will only watch and host.',
   invitar: 'Invite',
 }

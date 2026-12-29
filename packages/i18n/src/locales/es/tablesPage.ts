@@ -9,6 +9,7 @@ export const tablesPage = {
   buscandoTusMesas: 'Buscando tus mesas…',
   estaMesaNoTiene: 'Esta mesa no tiene campaña todavía.',
   continuar: 'Continuar',
+  entrar: 'Entrar',
   opciones: 'Opciones',
   httpsAdastramentisComUnirse: 'https://adastramentis.com/unirse/…',
   enlaceDeInvitacion: 'Enlace de invitación',

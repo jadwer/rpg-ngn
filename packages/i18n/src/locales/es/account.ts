@@ -14,7 +14,7 @@ export const account = {
   credits: {
     soon: 'Pronto',
     turns: '{{count}} turnos',
-    turnsSessionsOne: '{{count}} turnos, unas {{sessions}} partida',
+    turnsSessionsOne: '{{count}} turnos, cerca de {{sessions}} partida',
     turnsSessionsMany: '{{count}} turnos, unas {{sessions}} partidas',
     ownKeyReserve: ' Tienes {{count}} en reserva por si la quitas.',
     ownKey: 'Juegas con tu clave: estos turnos no se gastan.{{reserve}}',
@@ -24,7 +24,7 @@ export const account = {
     turnMany: '{{count}} turnos',
     reserve: ' de reserva',
     leftToFinish: 'Te quedan {{turns}}: para terminar la partida que tienes empezada.',
-    leftSessionsOne: 'Te quedan {{turns}}, unas {{sessions}} partida.',
+    leftSessionsOne: 'Te quedan {{turns}}, cerca de {{sessions}} partida.',
     leftSessionsMany: 'Te quedan {{turns}}, unas {{sessions}} partidas.',
     blessingTitle: 'Habéis efectuado una adquisición magnífica',
     blessingTurns: 'Los escribas del reino ya anotan {{turns}} turnos más en vuestra crónica; aparecerán en vuestro saldo en un suspiro.',

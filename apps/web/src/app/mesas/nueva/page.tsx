@@ -6,11 +6,13 @@ import { defaultSessionLength, SESSION_LENGTHS, sessionLengthLabel, withSessionL
 import Link from 'next/link'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { CharacterPicker } from '../../../components/CharacterPicker'
+import { InviteLink } from '../../../components/InviteLink'
 import { InvitePanel } from '../../../components/InvitePanel'
 import { Panel } from '../../../components/Panel'
 import { RemoteCharacterPicker } from '../../../components/RemoteCharacterPicker'
 import { RequireSession } from '../../../components/RequireSession'
 import { AppShell } from '../../../components/shell/AppShell'
+import { VerifyEmailNotice } from '../../../components/VerifyEmailNotice'
 import { WorldOption } from '../../../components/WorldOption'
 import { PACK_ID, RULESET_ID } from '../../../lib/pack'
 import { usePack } from '../../../lib/usePack'
@@ -35,9 +37,11 @@ export default function NewTablePage() {
 function NewTable({ client, user, unauthorized }: { client: ApiClient; user: StoredUser; unauthorized: (notice?: string) => void }) {
   const [packs, setPacks] = useState<PackOption[]>([])
   const [packId, setPackId] = useState('')
-  const [remoteCharacters, setRemoteCharacters] = useState<PackCharacter[]>([])
+  // null mientras llegan; vacio si el mundo no trae o no se pudieron pedir.
+  const [remoteCharacters, setRemoteCharacters] = useState<PackCharacter[] | null>(null)
   const [name, setName] = useState('')
-  const [characterId, setCharacterId] = useState<string | null>(null)
+  // undefined: falta elegir. "Sin personaje" (null) se elige, no viene puesto.
+  const [characterId, setCharacterId] = useState<string | null | undefined>(undefined)
   const [premise, setPremise] = useState('')
   const [presets, setPresets] = useState<GmPreset[]>([])
   const [ownKeys, setOwnKeys] = useState<string[]>([])
@@ -62,6 +66,9 @@ function NewTable({ client, user, unauthorized }: { client: ApiClient; user: Sto
   // nada. Si el servidor ofrece otro, se puede crear la mesa igual, pero esta
   // pantalla no tiene sus personajes.
   const bundled = option?.id === PACK_ID
+  const loadingCharacters = bundled ? !pack && !packError : remoteCharacters === null
+  const canPick = bundled ? pack !== null : (remoteCharacters?.length ?? 0) > 0
+  const missingCharacter = canPick && characterId === undefined
 
   // Los packs que el servidor puede jugar (antes era una lista escrita a mano).
   useEffect(() => {
@@ -83,16 +90,16 @@ function NewTable({ client, user, unauthorized }: { client: ApiClient; user: Sto
 
   // De un pack que la web no lleva dentro, los personajes los da el servidor.
   useEffect(() => {
-    if (!option || option.id === PACK_ID) {
-      setRemoteCharacters([])
-      return
-    }
+    setRemoteCharacters(null)
+    if (!option || option.id === PACK_ID) return
     let alive = true
     void client.listPackCharacters(option.id, option.version, tableLang).then(
       (result) => {
         if (alive) setRemoteCharacters(result)
       },
-      () => undefined,
+      () => {
+        if (alive) setRemoteCharacters([])
+      },
     )
     return () => {
       alive = false
@@ -119,6 +126,12 @@ function NewTable({ client, user, unauthorized }: { client: ApiClient; user: Sto
       alive = false
     }
   }, [client])
+
+  // Los personajes son de cada mundo: al cambiarlo se vuelve a elegir.
+  const chooseWorld = (id: string) => {
+    if (id !== packId) setCharacterId(undefined)
+    setPackId(id)
+  }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -152,6 +165,7 @@ function NewTable({ client, user, unauthorized }: { client: ApiClient; user: Sto
         <h1 className="pagina-titulo">{created.name}</h1>
         <div className="hojas">
           <p className="hint">{t('newTable.laMesaYaExiste')}</p>
+          <InviteLink client={client} tableId={created.id} />
           <Panel labelledBy={t('newTable.invitar')}>
             <InvitePanel client={client} table={created} meId={user.id} pack={created.packId === pack?.manifest.id ? pack : null} onChanged={reloadCreated} onUnauthorized={unauthorized} />
           </Panel>
@@ -168,6 +182,7 @@ function NewTable({ client, user, unauthorized }: { client: ApiClient; user: Sto
   return (
     <div className="page en-shell">
       <h1 className="pagina-titulo">{t('newTable.nuevaMesa')}</h1>
+      <VerifyEmailNotice client={client} />
 
       <form className="hojas nueva-mesa" onSubmit={(e) => void submit(e)}>
         <Panel title={t('newTable.laMesa')}>
@@ -182,7 +197,7 @@ function NewTable({ client, user, unauthorized }: { client: ApiClient; user: Sto
           <div className="mundos-opciones" role="radiogroup" aria-label={t('newTable.queVanAJugar')}>
             {packs.length === 0 ? <p className="hint">{t('newTable.cargando')}</p> : null}
             {packs.map((p) => (
-              <WorldOption key={`${p.id}@${p.version}`} world={p} selected={packId === p.id} onSelect={() => setPackId(p.id)} />
+              <WorldOption key={`${p.id}@${p.version}`} world={p} selected={packId === p.id} onSelect={() => chooseWorld(p.id)} />
             ))}
           </div>
           {option?.tagline ? <p className="premise">{option.tagline}</p> : packSummaryText(option) ? <span className="hint">{packSummaryText(option)}</span> : null}
@@ -216,11 +231,11 @@ function NewTable({ client, user, unauthorized }: { client: ApiClient; user: Sto
         <Panel title={t('newTable.tuPersonaje')}>
           {packError ? <div className="error">{packError}</div> : null}
           {!bundled && option ? (
-            remoteCharacters.length > 0 ? (
+            remoteCharacters && remoteCharacters.length > 0 ? (
               <RemoteCharacterPicker packId={option.id} characters={remoteCharacters} value={characterId} onChange={setCharacterId} allowNone />
-            ) : (
+            ) : loadingCharacters ? (
               <p className="hint">{t('newTable.cargandoLosPersonajesDel')}</p>
-            )
+            ) : null
           ) : pack ? (
             <CharacterPicker characters={characters} value={characterId} onChange={setCharacterId} allowNone />
           ) : (
@@ -254,9 +269,14 @@ function NewTable({ client, user, unauthorized }: { client: ApiClient; user: Sto
         </Panel>
 
         {error ? <div className="error">{error}</div> : null}
+        {missingCharacter && !busy ? (
+          <p className="hint" role="status">
+            {t('newTable.eligePersonaje')}
+          </p>
+        ) : null}
 
         <div className="row">
-          <button type="submit" className="btn primary" disabled={busy || !option}>
+          <button type="submit" className="btn primary" disabled={busy || !option || loadingCharacters || missingCharacter}>
             {busy ? <span className="spinner" aria-hidden /> : null}
             {t('tablesPage.crearMesa')}
           </button>

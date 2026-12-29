@@ -103,6 +103,12 @@ function Explorar({ client, signedIn }: { client: ApiClient; signedIn: boolean }
           <button type="button" className="btn grande" onClick={() => set({ origin: undefined, duration: 'larga' })}>
             {t('explorePage.descubrirCampanas')}
           </button>
+          {/* En el telefono no hay barra lateral: este es el camino a los propios. */}
+          {signedIn ? (
+            <Link href="/mundos" className="btn grande">
+              {t('shell.nav.myWorlds')}
+            </Link>
+          ) : null}
         </div>
       </section>
 
