@@ -21,3 +21,57 @@ export async function waitForDelivery(client: Pick<ApiClient, 'purchaseDelivered
   }
   return false
 }
+
+const SECOND = 1000
+/** Cada vez mas espaciado; suman unos 10 minutos y son 13 preguntas. */
+const GAPS = [10, 20, 30, 40, 50, 50, 50, 60, 60, 60, 60, 60, 60].map((s) => s * SECOND)
+/** Ir y volver de pestaña no pregunta mas seguido que esto. */
+const MIN_GAP = 5 * SECOND
+
+type Tab = Pick<Document, 'visibilityState' | 'addEventListener' | 'removeEventListener'>
+
+/**
+ * Sigue preguntando por una compra que tarda y avisa una sola vez si llega.
+ * Con la pestaña oculta no pregunta; al volver, enseguida. Despues de unos 10
+ * minutos lo deja, y se ve al recargar. Devuelve como detenerlo.
+ */
+export function keepAsking(client: Pick<ApiClient, 'purchaseDelivered'>, transactionId: number, onDelivered: () => void, tab: Tab = document, gaps: readonly number[] = GAPS): () => void {
+  const until = Date.now() + gaps.reduce((sum, gap) => sum + gap, 0) + SECOND
+  let live = true
+  let asking = false
+  let last = Date.now()
+  let step = 0
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  const stop = () => {
+    live = false
+    clearTimeout(timer)
+    tab.removeEventListener('visibilitychange', onVisible)
+  }
+  const ask = async () => {
+    if (!live || asking || tab.visibilityState === 'hidden') return
+    asking = true
+    last = Date.now()
+    const delivered = await client.purchaseDelivered(transactionId).catch(() => false)
+    asking = false
+    if (!live || !delivered) return
+    stop()
+    onDelivered()
+  }
+  const schedule = () => {
+    const gap = gaps[step++]
+    if (gap === undefined) return stop()
+    timer = setTimeout(() => {
+      void ask()
+      schedule()
+    }, gap)
+  }
+  const onVisible = () => {
+    if (Date.now() > until) return stop()
+    if (Date.now() - last >= MIN_GAP) void ask()
+  }
+
+  tab.addEventListener('visibilitychange', onVisible)
+  schedule()
+  return stop
+}

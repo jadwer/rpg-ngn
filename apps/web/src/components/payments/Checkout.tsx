@@ -150,6 +150,12 @@ export function CatalogCheckout({ client, product, onClose, onDone }: { client: 
     await onDone()
   }
 
+  const deliveredLate = () => {
+    setOnItsWay(null)
+    setPaid(true)
+    void onDone()
+  }
+
   // El reporte toma el lugar de la ventana: dos paneles encimados no se leen en el telefono.
   if (helping && onItsWay) return <ReportProblem client={client} payment={onItsWay.id} onClose={() => setHelping(false)} />
 
@@ -160,7 +166,7 @@ export function CatalogCheckout({ client, product, onClose, onDone }: { client: 
         {paid ? (
           <Blessing {...blessing} onClose={onClose} />
         ) : onItsWay ? (
-          <PurchaseOnItsWay {...onItsWay} focus onHelp={() => setHelping(true)} onClose={onClose} />
+          <PurchaseOnItsWay client={client} {...onItsWay} focus onDelivered={deliveredLate} onHelp={() => setHelping(true)} onClose={onClose} />
         ) : (
           <>
             <h2>{product.kind === 'pase' ? t('play.passOf', { name: product.name }) : product.name}</h2>

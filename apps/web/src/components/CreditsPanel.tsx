@@ -94,6 +94,11 @@ export function CreditsPanel({ client, unauthorized }: { client: ApiClient; unau
     await load()
   }
 
+  const deliveredLate = () => {
+    setJustPaid(null)
+    void load()
+  }
+
   const venta = useMemo(() => buyablePacks(packs), [packs])
   const waiting = awaiting.filter((p) => p.id !== justPaid?.id)
   const turnsOnTheirWay = justPaid !== null || waiting.some((p) => p.kind === 'turnos')
@@ -122,9 +127,9 @@ export function CreditsPanel({ client, unauthorized }: { client: ApiClient; unau
 
       {blessed !== null ? <Blessing {...purchaseBlessing(blessed)} onClose={() => setBlessed(null)} /> : null}
 
-      {justPaid ? <PurchaseOnItsWay {...justPaid} focus onHelp={() => setHelpWith(justPaid.id)} /> : null}
+      {justPaid ? <PurchaseOnItsWay client={client} {...justPaid} focus onDelivered={deliveredLate} onHelp={() => setHelpWith(justPaid.id)} /> : null}
       {waiting.map((p) => (
-        <PurchaseOnItsWay key={p.id} id={p.id} late onHelp={() => setHelpWith(p.id)} />
+        <PurchaseOnItsWay key={p.id} client={client} id={p.id} late onDelivered={() => void load()} onHelp={() => setHelpWith(p.id)} />
       ))}
       {helpWith !== null ? <ReportProblem client={client} payment={helpWith} onClose={() => setHelpWith(null)} onUnauthorized={unauthorized} /> : null}
 

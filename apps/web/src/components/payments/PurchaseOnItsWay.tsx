@@ -1,18 +1,30 @@
 'use client'
 
 import { t } from '@rpg-ngn/i18n'
+import type { ApiClient } from '@rpg-ngn/api-client'
 import { useEffect, useRef } from 'react'
+import { keepAsking } from '../../lib/purchase-delivery'
 
 /**
  * El pago llego y lo comprado todavia no. Dice el numero de pago y, si tarda,
- * como pedir ayuda; a proposito no ofrece pagar otra vez.
+ * como pedir ayuda; a proposito no ofrece pagar otra vez. Si llega
+ * mientras se ve el aviso, lo dice con `onDelivered`, sin que haya que recargar.
  */
-export function PurchaseOnItsWay({ id, late, focus = false, onHelp, onClose }: { id: number; late: boolean; focus?: boolean; onHelp: () => void; onClose?: () => void }) {
+export function PurchaseOnItsWay({ client, id, late, focus = false, onDelivered, onHelp, onClose }: { client: Pick<ApiClient, 'purchaseDelivered'>; id: number; late: boolean; focus?: boolean; onDelivered: () => void; onHelp: () => void; onClose?: () => void }) {
   const title = useRef<HTMLHeadingElement>(null)
   // El boton de pagar desaparece al cambiar la ventana: el foco pasa al aviso.
   useEffect(() => {
     if (focus) title.current?.focus()
   }, [focus])
+
+  const delivered = useRef(onDelivered)
+  useEffect(() => {
+    delivered.current = onDelivered
+  })
+  useEffect(() => {
+    if (!late) return
+    return keepAsking(client, id, () => delivered.current())
+  }, [client, id, late])
 
   return (
     <div className="compra-en-camino" role="status">
