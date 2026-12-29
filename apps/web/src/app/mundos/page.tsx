@@ -3,12 +3,11 @@
 import { t } from '@rpg-ngn/i18n'
 import { ApiError, type ApiClient, type PackIssue, type PackOption } from '@rpg-ngn/api-client'
 import { packOriginText, packStatusText } from '@rpg-ngn/ui-logic'
+import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { PackPreview } from '../../components/PackPreview'
 import { RequireSession } from '../../components/RequireSession'
 import { AppShell } from '../../components/shell/AppShell'
-
-const SPEC = 'https://github.com/jadwer/rpg-ngn/blob/dev/docs/05-content-pack-spec.md'
 
 export default function WorldsPage() {
   return (
@@ -121,9 +120,7 @@ function Worlds({ client, unauthorized }: { client: ApiClient; unauthorized: (no
         </div>
         <p className="hint">
           {t('myWorldsPage.unMundoEsUn')} <b>{t('myWorldsPage.rpgpack')}</b>: {t('myWorldsPage.zipConLaEstructura')}{' '}
-          <a href={SPEC} target="_blank" rel="noreferrer">
-            {t('myWorldsPage.especificacionPublica')}
-          </a>{' '}
+          <Link href="/mundos/formato">{t('myWorldsPage.especificacionPublica')}</Link>{' '}
           {t('myWorldsPage.estructuraDelZip')}
         </p>
         <label className="field">
