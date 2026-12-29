@@ -1,7 +1,7 @@
 'use client'
 
 import { t, type Language } from '@rpg-ngn/i18n'
-import { ApiError, memberOf, packMapUrl, packPortraitUrl, randomKey, type ApiClient, type PackCharacter, type PackNpc, type PackMapView, type PackSheets, type TableSummary, type TableViewer } from '@rpg-ngn/api-client'
+import { ApiError, NetworkError, memberOf, packMapUrl, packPortraitUrl, randomKey, type ApiClient, type PackCharacter, type PackNpc, type PackMapView, type PackSheets, type TableSummary, type TableViewer } from '@rpg-ngn/api-client'
 import type { CharacterState } from '@rpg-ngn/core'
 import type { LoadedPack } from '@rpg-ngn/content'
 import { blocksForSeat, countdown, deductionProgress, wishCharacter, deductionRoomName, tableLanguageOf, worldLanguages, countdownSecondsOf, diceModeOf, blocksFromApi, characterNameFrom, emptyTableText, freeCharacters, freeRemoteCharacters, groupBlocks, hostOf, latestNarrationStart, narratorBadge, endingCloseLabel, latestEnding, latestRecap, latestSceneImage, pacingLine, withoutImages, nextFreeTurnText, narratorLabel, narratorsToFlag, remoteCharacterNames, seats, seatsSummary, sheetSourceFrom, sheetSourceOf, speakerResolverFor, startCard, suggestedSessionCode, tableSubtitle, tableTitle, takenCharacters, turnLine, turnProgress, waitingPhrase, type EndingBlock, type NarratorBadge, type Seat, type ViewMode } from '@rpg-ngn/ui-logic'
@@ -595,7 +595,7 @@ export function TableScreen({ client, table, user, pack, remoteNames = {}, onTab
     setNotice(caught instanceof Error ? caught.message : fallback)
   }
 
-  const act = async (action: () => Promise<void>, fallback: string): Promise<boolean> => {
+  const act = async (action: () => Promise<void>, fallback: string, offline?: string): Promise<boolean> => {
     setBusy(true)
     setNotice(null)
     try {
@@ -603,14 +603,15 @@ export function TableScreen({ client, table, user, pack, remoteNames = {}, onTab
       refresh()
       return true
     } catch (caught) {
-      failed(caught, fallback)
+      if (offline && caught instanceof NetworkError) setNotice(offline)
+      else failed(caught, fallback)
       return false
     } finally {
       setBusy(false)
     }
   }
 
-  const respond = (text: string) => (turn ? act(() => client.respond(turn.id, text, idempotencyKey).then(() => undefined), t('play.sendFailed')) : Promise.resolve(false))
+  const respond = (text: string) => (turn ? act(() => client.respond(turn.id, text, idempotencyKey).then(() => undefined), t('play.sendFailed'), t('play.sendOffline')) : Promise.resolve(false))
   // Al acabar la cuenta atras cada dispositivo pide cerrar; uno gana y los
   // demas reciben 409 `already_closing`. No es error para nadie (mesa 43, 03-10).
   const closeTurn = (force: boolean) => {
@@ -1058,7 +1059,7 @@ export function TableScreen({ client, table, user, pack, remoteNames = {}, onTab
             </div>
           </section>
         ) : null}
-        <TurnPanel turn={turn} progress={progress} nameOf={nameOf} busy={busy} notice={notice} hasCharacter={viewer.characterId !== null} diceMode={diceModeOf(table.settings)} countdown={cd} waiting={waiting} onRespond={respond} onClose={closeTurn} onHold={holdTurn} onTyping={notifyTyping} fortunePending={snapshot?.fortune?.pending ?? false} onFortune={rollFortune} onRoll={rollRequested} onRolled={refresh} outOfTurns={snapshot?.quota?.remainingTurns === 0 ? { host: viewer.role === 'host', next: nextFreeTurnText(snapshot.quota) } : null} suggestions={snapshot?.suggestions ?? EMPTY_IDEAS} ideas={snapshot?.ideas ?? NO_IDEAS} onMoreIdeas={moreIdeas} autoOpen={readToEnd && !progress.narrating && tts.state.status !== 'speaking'} />
+        <TurnPanel userId={user.id} tableId={table.id} turn={turn} progress={progress} nameOf={nameOf} busy={busy} notice={notice} hasCharacter={viewer.characterId !== null} diceMode={diceModeOf(table.settings)} countdown={cd} waiting={waiting} onRespond={respond} onClose={closeTurn} onHold={holdTurn} onTyping={notifyTyping} fortunePending={snapshot?.fortune?.pending ?? false} onFortune={rollFortune} onRoll={rollRequested} onRolled={refresh} outOfTurns={snapshot?.quota?.remainingTurns === 0 ? { host: viewer.role === 'host', next: nextFreeTurnText(snapshot.quota) } : null} suggestions={snapshot?.suggestions ?? EMPTY_IDEAS} ideas={snapshot?.ideas ?? NO_IDEAS} onMoreIdeas={moreIdeas} autoOpen={readToEnd && !progress.narrating && tts.state.status !== 'speaking'} />
       </div>
       {gameBar('bottom')}
     </div>

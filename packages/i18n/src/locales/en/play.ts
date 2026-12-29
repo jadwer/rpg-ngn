@@ -9,6 +9,7 @@ export const play: Messages<typeof es> = {
   rollHow: 'Roll {{roll}}: press and hold the die, then let go.',
   noTurn: 'No turn is open.',
   sendFailed: 'Could not send the answer.',
+  sendOffline: 'No connection. Your text is still here; send it again when you are back online.',
   closeFailed: 'Could not close the turn.',
   holdFailed: 'Could not change the hold.',
   voteFailed: 'Could not record your vote.',

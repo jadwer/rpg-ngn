@@ -316,6 +316,10 @@ describe('red y errores', () => {
     const error = await api.profile().catch((e: unknown) => e)
     expect(error).toBeInstanceOf(NetworkError)
     expect((error as ApiError).status).toBe(0)
+    expect((error as ApiError).message).toBe('No hay conexión con http://apagado.test.')
+    // En la web la direccion va vacia (el mismo origen): no se nombra.
+    const web = createApiClient({ baseUrl: '', tokenProvider: () => null, fetch: vi.fn().mockRejectedValue(new TypeError('Failed to fetch')) })
+    expect(((await web.profile().catch((e: unknown) => e)) as Error).message).toBe('No hay conexión. Revisa tu internet y vuelve a intentarlo.')
   })
 
   it('describeError cubre las tres formas de la API', () => {

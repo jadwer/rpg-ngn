@@ -79,7 +79,7 @@ export function createHttp(options: HttpOptions) {
         ...(init.form ? { body: init.form } : init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
       })
     } catch (cause) {
-      throw new NetworkError(`No hay conexion con ${baseUrl}.`, cause)
+      throw new NetworkError(baseUrl ? `No hay conexión con ${baseUrl}.` : 'No hay conexión. Revisa tu internet y vuelve a intentarlo.', cause)
     }
 
     const text = await response.text()

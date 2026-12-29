@@ -3,6 +3,7 @@
 import { language, t } from '@rpg-ngn/i18n'
 import { ApiError, createApiClient, normalizeBaseUrl, type ApiClient, type FetchLike, type RegisterInput } from '@rpg-ngn/api-client'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { dropDraftsOf } from './drafts'
 import { storage, type StoredUser } from './storage'
 
 /**
@@ -166,6 +167,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     const api = client
     const direct = !!serverUrl
+    if (user) dropDraftsOf(user.id)
     tokenRef.current = null
     storage.clearSession()
     setClient(null)
@@ -173,7 +175,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setStage({ name: 'anonymous', notice: null })
     if (direct) void api?.logout().catch(() => undefined)
     else void fetch('/auth/session', { method: 'DELETE', headers: WEB_HEADER, credentials: 'same-origin' }).catch(() => undefined)
-  }, [client, serverUrl])
+  }, [client, serverUrl, user])
 
   const setUser = useCallback((who: StoredUser) => {
     storage.setUser(who)

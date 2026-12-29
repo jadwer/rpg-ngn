@@ -7,6 +7,7 @@ export const play = {
   rollHow: 'Tira {{roll}}: mantén presionado el dado y suéltalo.',
   noTurn: 'No hay turno abierto.',
   sendFailed: 'No se pudo enviar la respuesta.',
+  sendOffline: 'No hay conexión. Tu texto sigue aquí; envíalo otra vez cuando vuelva.',
   closeFailed: 'No se pudo cerrar el turno.',
   holdFailed: 'No se pudo cambiar la espera.',
   voteFailed: 'No se pudo registrar tu voto.',
