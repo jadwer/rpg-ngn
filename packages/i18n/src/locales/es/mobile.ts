@@ -26,7 +26,7 @@ export const mobile = {
   },
   friendsPanel: {
     noAccountWithEmail: 'No hay ninguna cuenta con el correo {{email}}. Pídele que se registre desde la app o la web.',
-    wantsToBeYourFriend: '{{name}} ({{email}}) quiere ser tu amigo',
+    wantsToBeYourFriend: '{{name}} quiere ser tu amigo',
     requestSentWaiting: 'Solicitud enviada; falta que acepte.',
     alreadyFriends: 'Ya son amigos.',
   },

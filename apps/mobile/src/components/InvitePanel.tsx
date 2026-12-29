@@ -154,7 +154,7 @@ export function InvitePanel({ client, table, meId, pack, onChanged, onUnauthoriz
           <SectionTitle>{t('invitePanel.solicitudesDeAmistadPendientes')}</SectionTitle>
           {pending.map((f) => (
             <View key={f.id} style={styles.row}>
-              <Text style={styles.rowText}>{`${f.user.name} (${f.user.email})`}</Text>
+              <Text style={styles.rowText}>{f.user.email ? `${f.user.name} (${f.user.email})` : f.user.name}</Text>
               <Button label={t('invitePanel.aceptar')} small busy={busy} onPress={() => void accept(f.id)} />
             </View>
           ))}
@@ -201,7 +201,7 @@ export function InvitePanel({ client, table, meId, pack, onChanged, onUnauthoriz
       {found && state ? (
         <View style={styles.found}>
           <Text style={styles.foundName}>{found.name}</Text>
-          <Text style={styles.foundEmail}>{found.email}</Text>
+          {found.email ? <Text style={styles.foundEmail}>{found.email}</Text> : null}
           {alreadyMember ? <Text style={styles.state}>{t('mobile.invitePanel.yaEstaEnLaMesa')}</Text> : null}
           {!alreadyMember && state.kind === 'none' ? <Button label={t('invitePanel.enviarSolicitudDeAmistad')} primary busy={busy} onPress={() => void request(found.id)} /> : null}
           {!alreadyMember && state.kind === 'requested' ? <Text style={styles.state}>{t('mobile.friendsPanel.requestSentWaiting')}</Text> : null}

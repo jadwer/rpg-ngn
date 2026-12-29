@@ -129,7 +129,7 @@ export function FriendsPanel({ client, meId, onUnauthorized }: Props) {
 
       {pending.map((f) => (
         <View key={f.id} style={styles.row}>
-          <Text style={styles.rowText}>{t('mobile.friendsPanel.wantsToBeYourFriend', { name: f.user.name, email: f.user.email })}</Text>
+          <Text style={styles.rowText}>{t('mobile.friendsPanel.wantsToBeYourFriend', { name: f.user.email ? `${f.user.name} (${f.user.email})` : f.user.name })}</Text>
           <Button label={t('friendsPanel.aceptar')} small primary busy={busy} onPress={() => void accept(f.id)} />
           {blockControl(f.user.id, f.user.name)}
         </View>
@@ -155,7 +155,7 @@ export function FriendsPanel({ client, meId, onUnauthorized }: Props) {
       {found && state ? (
         <View style={styles.found}>
           <Text style={styles.foundName}>{found.name}</Text>
-          <Text style={styles.foundEmail}>{found.email}</Text>
+          {found.email ? <Text style={styles.foundEmail}>{found.email}</Text> : null}
           {state.kind === 'none' ? <Button label={t('friendsPanel.enviarSolicitud')} primary busy={busy} onPress={() => void request(found.id)} /> : null}
           {state.kind === 'requested' ? <Text style={styles.state}>{t('mobile.friendsPanel.requestSentWaiting')}</Text> : null}
           {state.kind === 'received' ? <Button label={t('friendsPanel.aceptarSuSolicitud')} primary busy={busy} onPress={() => void accept(state.friendship.id)} /> : null}

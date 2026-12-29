@@ -28,7 +28,7 @@ export const mobile: Messages<typeof es> = {
   },
   friendsPanel: {
     noAccountWithEmail: 'There is no account with the email {{email}}. Ask them to sign up from the app or the web.',
-    wantsToBeYourFriend: '{{name}} ({{email}}) wants to be your friend',
+    wantsToBeYourFriend: '{{name}} wants to be your friend',
     requestSentWaiting: 'Request sent; waiting for them to accept.',
     alreadyFriends: 'Already friends.',
   },

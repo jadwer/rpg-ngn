@@ -136,7 +136,7 @@ export function FriendsPanel({ client, meId, onUnauthorized }: Props) {
           {pending.map((f) => (
             <div key={f.id} className="row">
               <span>
-                <b>{f.user.name}</b> <span className="muted">({f.user.email})</span> {t('friendsPanel.quiereSerTuAmigo')}
+                <b>{f.user.name}</b> {f.user.email ? <span className="muted">({f.user.email})</span> : null} {t('friendsPanel.quiereSerTuAmigo')}
               </span>
               <button type="button" className="btn small primary" onClick={() => void accept(f.id)} disabled={busy}>
                 {t('friendsPanel.aceptar')}
@@ -163,7 +163,7 @@ export function FriendsPanel({ client, meId, onUnauthorized }: Props) {
       {found && state ? (
         <div className="row">
           <span>
-            <b>{found.name}</b> <span className="muted">({found.email})</span>
+            <b>{found.name}</b> {found.email ? <span className="muted">({found.email})</span> : null}
           </span>
           {state.kind === 'none' ? (
             <button type="button" className="btn small primary" onClick={() => void request(found.id)} disabled={busy}>

@@ -138,7 +138,7 @@ export function InvitePanel({ client, table, meId, pack, onChanged, onUnauthoriz
             {pending.map((f) => (
               <div key={f.id} className="row">
                 <span>
-                  {f.user.name} <span className="muted">({f.user.email})</span>
+                  {f.user.name} {f.user.email ? <span className="muted">({f.user.email})</span> : null}
                 </span>
                 <button type="button" className="btn small" onClick={() => void accept(f.id)} disabled={busy}>
                   {t('invitePanel.aceptar')}
@@ -193,7 +193,7 @@ export function InvitePanel({ client, table, meId, pack, onChanged, onUnauthoriz
         <div className="found">
           <div className="who">
             {found.name}
-            <small>{found.email}</small>
+            {found.email ? <small>{found.email}</small> : null}
           </div>
           {alreadyMember ? <span className="chip done">{t('invitePanel.yaEstaEnLa')}</span> : null}
           {!alreadyMember && state.kind === 'none' ? (
