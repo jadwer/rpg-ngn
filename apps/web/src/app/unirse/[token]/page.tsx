@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { LanguageMenu } from '../../../components/LanguageMenu'
 import { useParams, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
+import { forgetInvite } from '../../../lib/pending-invite'
 import { WEB_HEADER, useSession } from '../../../lib/session'
 
 /**
@@ -76,6 +77,7 @@ export default function UnirsePage() {
     setError(null)
     try {
       const tableId = await (session.client ?? anonClient()).acceptInvite(token)
+      forgetInvite()
       router.push(`/mesas/${tableId}`)
     } catch (caught) {
       if (caught instanceof ApiError && caught.isUnauthorized) {

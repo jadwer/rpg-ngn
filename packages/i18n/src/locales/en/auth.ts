@@ -77,6 +77,8 @@ export const auth: Messages<typeof es> = {
     working: 'Confirming your email…',
     done: 'Done: your email is confirmed. You can now create tables and be a host.',
     goTables: 'Go to my tables',
+    goInvite: 'Go to the table that invited me',
+    openInvite: 'If someone invited you to their table, open the link they sent you again.',
     failed: 'This link no longer works: it expired or arrived incomplete. Ask for another one in My account and open it exactly as it comes in the email.',
     incomplete: 'This link is incomplete. Open it exactly as it comes in the email, without cutting it.',
   },

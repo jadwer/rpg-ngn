@@ -75,6 +75,8 @@ export const auth = {
     working: 'Confirmando tu correo…',
     done: 'Listo: tu correo quedó confirmado. Ya puedes crear mesas y ser anfitrión.',
     goTables: 'Ir a mis mesas',
+    goInvite: 'Ir a la mesa que me invitó',
+    openInvite: 'Si alguien te invitó a su mesa, abre otra vez el enlace que te mandó.',
     failed: 'Este enlace ya no sirve: caducó o llegó incompleto. Pide otro en Mi cuenta y ábrelo tal cual viene en el correo.',
     incomplete: 'Este enlace está incompleto. Ábrelo tal cual viene en el correo, sin recortarlo.',
   },

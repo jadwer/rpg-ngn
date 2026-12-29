@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { LanguageMenu } from '../../components/LanguageMenu'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useState, type FormEvent } from 'react'
+import { rememberInvite } from '../../lib/pending-invite'
 import { destinoSeguro } from '../../lib/volver'
 import { ServerField } from '../../components/ServerField'
 import { useSession } from '../../lib/session'
@@ -56,7 +57,10 @@ function RegisterPageForm() {
     const outcome = await session.register(sameOrigin ? '' : server, { name, email, password, passwordConfirmation: confirmation, ageConfirmed: adult })
     setBusy(false)
     if (!outcome.ok) setError(outcome.error)
-    else if (outcome.pendingVerification) setPending(outcome.message)
+    else if (outcome.pendingVerification) {
+      rememberInvite(destino)
+      setPending(outcome.message)
+    }
     else router.replace(destino)
   }
 

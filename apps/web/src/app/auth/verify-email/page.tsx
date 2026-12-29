@@ -5,6 +5,7 @@ import { createApiClient, normalizeBaseUrl } from '@rpg-ngn/api-client'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useState } from 'react'
+import { pendingInvite } from '../../../lib/pending-invite'
 import { WEB_HEADER, useSession } from '../../../lib/session'
 
 /**
@@ -24,7 +25,7 @@ export default function VerifyEmailPage() {
   )
 }
 
-type Estado = { kind: 'working' } | { kind: 'done'; message: string } | { kind: 'failed'; message: string } | { kind: 'incomplete' }
+type Estado = { kind: 'working' } | { kind: 'done'; invite: string | null } | { kind: 'failed'; message: string } | { kind: 'incomplete' }
 
 function VerifyEmail() {
   const session = useSession()
@@ -44,7 +45,7 @@ function VerifyEmail() {
     })
     api
       .verifyEmail(link)
-      .then((message) => alive && setEstado({ kind: 'done', message }))
+      .then(() => alive && setEstado({ kind: 'done', invite: pendingInvite() }))
       .catch(() =>
         alive &&
         setEstado({ kind: 'failed', message: t('auth.verify.failed') }),
@@ -72,9 +73,18 @@ function VerifyEmail() {
         {estado.kind === 'done' ? (
           <>
             <p>{t('auth.verify.done')}</p>
-            <Link href="/mesas" className="btn">
-              {t('auth.verify.goTables')}
-            </Link>
+            {estado.invite ? (
+              <Link href={`/entrar?volver=${encodeURIComponent(estado.invite)}`} className="btn primary">
+                {t('auth.verify.goInvite')}
+              </Link>
+            ) : (
+              <>
+                <p className="hint">{t('auth.verify.openInvite')}</p>
+                <Link href="/mesas" className="btn">
+                  {t('auth.verify.goTables')}
+                </Link>
+              </>
+            )}
           </>
         ) : null}
         {estado.kind === 'failed' || estado.kind === 'incomplete' ? (
