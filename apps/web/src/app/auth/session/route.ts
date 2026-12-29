@@ -1,7 +1,6 @@
-import { ApiError } from '@rpg-ngn/api-client'
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
-import { clearSessionCookie, csrfOk, DEVICE_NAME, readSessionToken, serverClient, setSessionCookie } from '../../../server/apiProxy'
+import { clearSessionCookie, csrfOk, DEVICE_NAME, failure, readSessionToken, serverClient, setSessionCookie } from '../../../server/apiProxy'
 
 /**
  * POST /auth/session {email, password}: entra por la API en modo token y
@@ -45,13 +44,4 @@ export async function DELETE(request: NextRequest): Promise<NextResponse> {
   const response = NextResponse.json({ ok: true })
   clearSessionCookie(response, request)
   return response
-}
-
-export function failure(caught: unknown): NextResponse {
-  if (caught instanceof ApiError) {
-    const status = caught.status > 0 ? caught.status : 502
-    const body = caught.body && typeof caught.body === 'object' ? (caught.body as Record<string, unknown>) : {}
-    return NextResponse.json({ ...body, error: caught.message }, { status })
-  }
-  return NextResponse.json({ error: caught instanceof Error ? caught.message : 'Error desconocido.' }, { status: 500 })
 }

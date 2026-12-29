@@ -1,4 +1,4 @@
-import { createApiClient, type ApiClient } from '@rpg-ngn/api-client'
+import { ApiError, createApiClient, type ApiClient } from '@rpg-ngn/api-client'
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
 import { isIP } from 'node:net'
@@ -123,4 +123,14 @@ export async function forwardToApi(request: NextRequest, path: string): Promise<
   const cacheable = type?.startsWith('image/') ?? false
   response.headers.set('cache-control', cacheable ? (upstream.headers.get('cache-control') ?? 'public, max-age=86400') : 'no-store')
   return response
+}
+
+/** Un fallo de la API, contestado igual desde la web. Aqui y no en una ruta: Next solo admite metodos HTTP en `route.ts`. */
+export function failure(caught: unknown): NextResponse {
+  if (caught instanceof ApiError) {
+    const status = caught.status > 0 ? caught.status : 502
+    const body = caught.body && typeof caught.body === 'object' ? (caught.body as Record<string, unknown>) : {}
+    return NextResponse.json({ ...body, error: caught.message }, { status })
+  }
+  return NextResponse.json({ error: caught instanceof Error ? caught.message : 'Error desconocido.' }, { status: 500 })
 }

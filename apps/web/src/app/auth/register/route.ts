@@ -1,7 +1,6 @@
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
-import { csrfOk, DEVICE_NAME, serverClient, setSessionCookie } from '../../../server/apiProxy'
-import { failure } from '../session/route'
+import { csrfOk, DEVICE_NAME, failure, serverClient, setSessionCookie } from '../../../server/apiProxy'
 
 /**
  * POST /auth/register {name, email, password, passwordConfirmation, ageConfirmed}: crea
