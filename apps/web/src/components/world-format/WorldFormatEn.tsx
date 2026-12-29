@@ -46,7 +46,7 @@ export function WorldFormatEn() {
       <h2 id="zip">What goes in the zip</h2>
       <Example file="A complete world">{ZIP}</Example>
       <p>
-        Only <code>pack.json</code> is required to upload it. To play it you need at least one character and one session; images and maps are optional. Together, the examples on this page make up a small world: copy them and change whatever you like.
+        Only <code>pack.json</code> is required to upload it. To play it you need at least one character, and it should have a session too: without one, the GM starts without knowing the situation. Images and maps are optional. Together, the examples on this page make up a small world: copy them and change whatever you like.
       </p>
       <p>Three rules apply to every file:</p>
       <ul>
@@ -56,7 +56,7 @@ export function WorldFormatEn() {
         <li>
           Anything missing from the lists in <code>pack.json</code> does not exist for the game, even if the file is in the zip.
         </li>
-        <li>A field that is not on this page is rejected, so a typo never slips by unnoticed.</li>
+        <li>A field the game does not know is rejected, so a typo never slips by unnoticed. This page covers the required fields and the most common optional ones.</li>
       </ul>
       <p>Some values are Spanish words, such as the six stats or the genres. Write them exactly as shown here; players see them in their own language.</p>
 
@@ -70,7 +70,7 @@ export function WorldFormatEn() {
             'system',
             <>
               The rules it is played with: <code>fantasy-d20-lite</code> (adventure with dice and combat), <code>drama-lite</code> (life stories, no combat), <code>court-intrigue</code> (intrigue and reputation),{' '}
-              <code>masquerade</code> (social entanglements) or <code>deduccion-social</code> (hidden roles and voting).
+              <code>masquerade</code> (social entanglements) or <code>deduccion-social</code> (hidden roles and voting; it needs four or more characters, and tasks in its places).
             </>,
           ],
           [
@@ -104,6 +104,9 @@ export function WorldFormatEn() {
       <Example file="locations/lighthouse.json">{example.location}</Example>
       <p>
         <code>description</code> is for the GM and can tell everything. <code>newcomerView</code> is what someone sees on arrival: do not put anything there that has to be discovered. <code>connections</code> lists the places you can reach from here; the pier is left for you to write in the same way.
+      </p>
+      <p>
+        If you play with <code>deduccion-social</code>, add tasks to your places: <code>{'"tasks": [{ "id": "light-the-lamp", "name": "Light the lamp" }]'}</code>.
       </p>
       <p>
         A map is optional: an image and a file in <code>maps/</code> with <code>id</code>, <code>name</code> and <code>image</code>, plus its <code>id</code> in the <code>maps</code> list of <code>pack.json</code>. To

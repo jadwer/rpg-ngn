@@ -46,7 +46,7 @@ export function WorldFormatEs() {
       <h2 id="zip">Qué lleva el zip</h2>
       <Example file="Un mundo completo">{ZIP}</Example>
       <p>
-        Solo <code>pack.json</code> es obligatorio para subirlo. Para jugarlo necesitas al menos un personaje y una sesión; las imágenes y los mapas son opcionales. Los ejemplos de esta página forman juntos un mundo pequeño: cópialos y cambia lo que
+        Solo <code>pack.json</code> es obligatorio para subirlo. Para jugarlo necesitas al menos un personaje, y conviene que traiga una sesión: sin ella el GM empieza sin saber cuál es la situación. Las imágenes y los mapas son opcionales. Los ejemplos de esta página forman juntos un mundo pequeño: cópialos y cambia lo que
         quieras.
       </p>
       <p>Hay tres reglas que valen para todos los archivos:</p>
@@ -57,7 +57,7 @@ export function WorldFormatEs() {
         <li>
           Lo que no esté en las listas de <code>pack.json</code> no existe para el juego, aunque el archivo venga en el zip.
         </li>
-        <li>Un campo que no está en esta página se rechaza. Así una errata no pasa sin que te enteres.</li>
+        <li>Un campo que el juego no conoce se rechaza. Así una errata no pasa sin que te enteres. Aquí están los campos obligatorios y los opcionales más usados.</li>
       </ul>
 
       <h2 id="pack">pack.json: la portada del mundo</h2>
@@ -70,7 +70,7 @@ export function WorldFormatEs() {
             'system',
             <>
               Con qué reglas se juega: <code>fantasy-d20-lite</code> (aventura con dados y combate), <code>drama-lite</code> (historias de vida, sin combate), <code>court-intrigue</code> (intriga y reputación),{' '}
-              <code>masquerade</code> (enredos sociales) o <code>deduccion-social</code> (roles ocultos y votación).
+              <code>masquerade</code> (enredos sociales) o <code>deduccion-social</code> (roles ocultos y votación; pide cuatro personajes o más, y tareas en los lugares).
             </>,
           ],
           [
@@ -104,6 +104,9 @@ export function WorldFormatEs() {
       <Example file="locations/faro.json">{ejemplo.location}</Example>
       <p>
         <code>description</code> es para el GM y puede contarlo todo. <code>newcomerView</code> es lo que ve quien acaba de llegar: no pongas ahí nada que haya que descubrir. <code>connections</code> dice a qué lugares se llega desde aquí; en el ejemplo falta escribir el muelle, que se hace igual.
+      </p>
+      <p>
+        Si juegas con <code>deduccion-social</code>, añade a los lugares sus tareas: <code>{'"tasks": [{ "id": "encender-la-lampara", "name": "Encender la lámpara" }]'}</code>.
       </p>
       <p>
         Un mapa es opcional: una imagen y un archivo en <code>maps/</code> con <code>id</code>, <code>name</code> e <code>image</code>, y su <code>id</code> en la lista <code>maps</code> de <code>pack.json</code>. Para
