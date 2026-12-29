@@ -93,7 +93,7 @@ export const play = {
   seatsLeft: 'Quedan {{count}} sitios libres.',
   goToTable: 'Ir a la mesa',
   joinTable: 'Entrar a la mesa',
-  savedEmailUnverified: 'Guardado. Tu correo nuevo está sin verificar: entra con él la próxima vez.',
+  savedEmailUnverified: 'Guardado. La próxima vez entra con tu correo nuevo. Si te llega un enlace para confirmarlo, ábrelo antes.',
   passwordChanged: 'Contraseña cambiada.',
   creditsLoadFailed: 'No se pudieron cargar los créditos.',
   paymentStartFailed: 'No se pudo iniciar el pago.',

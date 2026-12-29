@@ -62,6 +62,12 @@ describe('cuenta', () => {
     expect(result).toEqual({ kind: 'verify', message: 'Cuenta creada. Verifica tu correo electronico para continuar.' })
   })
 
+  it('dice si hay que confirmar el correo para entrar, y calla si la API no sabe', async () => {
+    expect(await client({ 'GET /api/v1/sign-in': { body: { data: { emailVerification: true } } } }, null).api.needsConfirmedEmail()).toBe(true)
+    expect(await client({ 'GET /api/v1/sign-in': { body: { data: { emailVerification: false } } } }, null).api.needsConfirmedEmail()).toBe(false)
+    expect(await client({ 'GET /api/v1/sign-in': { status: 404, body: {} } }, null).api.needsConfirmedEmail()).toBe(false)
+  })
+
   it('edita el nombre y cambia la contraseña', async () => {
     const { api, calls } = client({
       'PATCH /api/v1/profile': { body: { data: { type: 'users', id: '4', attributes: { name: 'Jazmín', email: 'jaz@example.com' } } } },

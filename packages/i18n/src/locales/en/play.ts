@@ -95,7 +95,7 @@ export const play: Messages<typeof es> = {
   seatsLeft: '{{count}} seats left.',
   goToTable: 'Go to the table',
   joinTable: 'Join the table',
-  savedEmailUnverified: 'Saved. Your new email is unverified: sign in with it next time.',
+  savedEmailUnverified: 'Saved. Sign in with your new email next time. If you get a link to confirm it, open it first.',
   passwordChanged: 'Password changed.',
   creditsLoadFailed: 'Could not load the credits.',
   paymentStartFailed: 'Could not start the payment.',

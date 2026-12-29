@@ -63,6 +63,7 @@ export const auth: Messages<typeof es> = {
   cannotSignIn: 'Could not sign in ({{status}}).',
   cannotRegister: 'Could not create the account ({{status}}).',
   checkEmail: 'Check your email to verify the account.',
+  confirmFirst: 'If you just signed up or changed your email, check your inbox and confirm it. Nothing there? Trying to sign in sends the link again, at most every 10 minutes.',
   noUser: 'The API did not return the user.',
   server: {
     sameOrigin: 'Connected to this website’s API.',

@@ -21,7 +21,8 @@ export interface RegisterInput {
 /**
  * Con verificacion de correo apagada (`ATOMO_REQUIRE_EMAIL_VERIFICATION=false`)
  * el registro devuelve el token y se entra directo; con ella encendida no hay
- * token hasta verificar y el login responde 403 mientras tanto.
+ * token hasta verificar y el login responde 401 mientras tanto, igual que con
+ * la contraseña mal escrita (`needsConfirmedEmail` dice si hay que avisarlo).
  */
 export type RegisterResult = ({ kind: 'token' } & LoginResult) | { kind: 'verify'; message: string }
 
@@ -77,6 +78,8 @@ export interface AccountApi {
    * enlace; 422 si el token caduco (60 minutos) o la contraseña no coincide.
    */
   resetPassword(input: { token: string; email: string; password: string; passwordConfirmation: string }): Promise<string>
+  /** Si la API pide confirmar el correo para entrar (`GET /api/v1/sign-in`); una API vieja sin la ruta es que no. */
+  needsConfirmedEmail(): Promise<boolean>
   /** Vuelve a mandar el enlace para confirmar el correo (`POST /api/auth/email/verification-notification`). */
   resendVerification(): Promise<string>
   /**
@@ -158,6 +161,15 @@ export function accountApi(request: Request): AccountApi {
         body: { token: input.token, email: input.email.trim(), password: input.password, password_confirmation: input.passwordConfirmation },
       })
       return data?.message ?? 'Contraseña cambiada. Ya puedes entrar.'
+    },
+
+    async needsConfirmedEmail() {
+      try {
+        const { data } = await request<{ data?: { emailVerification?: boolean } }>('/api/v1/sign-in', { anonymous: true })
+        return data?.data?.emailVerification === true
+      } catch {
+        return false
+      }
     },
 
     async resendVerification() {

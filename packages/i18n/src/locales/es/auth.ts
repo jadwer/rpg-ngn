@@ -61,6 +61,7 @@ export const auth = {
   cannotSignIn: 'No se pudo entrar ({{status}}).',
   cannotRegister: 'No se pudo crear la cuenta ({{status}}).',
   checkEmail: 'Revisa tu correo para verificar la cuenta.',
+  confirmFirst: 'Si acabas de registrarte o cambiaste tu correo, revisa tu bandeja y confírmalo. ¿No te llegó? Al intentar entrar te mandamos el enlace otra vez, cada 10 minutos como mucho.',
   noUser: 'La API no devolvió el usuario.',
   server: {
     sameOrigin: 'Conectado a la API de esta misma web.',

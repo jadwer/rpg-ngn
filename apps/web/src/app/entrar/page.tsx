@@ -1,5 +1,6 @@
 'use client'
 
+import { createApiClient, normalizeBaseUrl } from '@rpg-ngn/api-client'
 import { t } from '@rpg-ngn/i18n'
 import Link from 'next/link'
 import { LanguageMenu } from '../../components/LanguageMenu'
@@ -27,6 +28,7 @@ function AccessPageForm() {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [confirmFirst, setConfirmFirst] = useState(false)
 
   useEffect(() => {
     if (session.stage.name === 'ready') router.replace(destino)
@@ -41,7 +43,10 @@ function AccessPageForm() {
     setBusy(true)
     setError(null)
     const sameOrigin = typeof window !== 'undefined' && server.trim().replace(/\/+$/, '') === window.location.origin
-    const failure = await session.login(sameOrigin ? '' : server, email, password)
+    const target = sameOrigin ? '' : server
+    const failure = await session.login(target, email, password)
+    // La misma linea ante cualquier fallo: no dice si la cuenta existe.
+    if (failure) setConfirmFirst(await createApiClient({ baseUrl: normalizeBaseUrl(target), tokenProvider: () => null, fetch: (url, init) => fetch(url, init) }).needsConfirmedEmail())
     setBusy(false)
     if (failure) setError(failure)
     else router.replace(destino)
@@ -78,6 +83,7 @@ function AccessPageForm() {
             <PasswordInput name="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
           </label>
           {error ? <div className="error">{error}</div> : null}
+          {error && confirmFirst ? <p className="hint">{t('auth.confirmFirst')}</p> : null}
           <div className="row">
             <button type="submit" className="btn primary" disabled={busy || !email || !password}>
               {busy ? <span className="spinner" aria-hidden /> : null}
