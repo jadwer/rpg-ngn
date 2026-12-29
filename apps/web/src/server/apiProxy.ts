@@ -1,5 +1,5 @@
-import { pickLanguage, tFor } from '@rpg-ngn/i18n'
-import { ApiError, createApiClient, type ApiClient } from '@rpg-ngn/api-client'
+import { pickLanguage, tFor, type Language } from '@rpg-ngn/i18n'
+import { ApiError, createApiClient, NetworkError, type ApiClient } from '@rpg-ngn/api-client'
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
 import { isIP } from 'node:net'
@@ -65,7 +65,17 @@ export function visitorHeaders(request: NextRequest): Record<string, string> {
 
 /** Los avisos propios de la web, en el idioma de quien pide (nunca el global: aqui se atiende a muchos a la vez). */
 export function messagesFor(request: NextRequest) {
-  return tFor(pickLanguage([request.headers.get('x-locale'), request.headers.get('accept-language')]))
+  return tFor(languageOf(request))
+}
+
+function languageOf(request: NextRequest): Language {
+  return pickLanguage([request.headers.get('x-locale'), request.headers.get('accept-language')])
+}
+
+/** La direccion interna y la causa van al registro del servidor, no a la pantalla. */
+function unreachable(request: NextRequest, cause: unknown): NextResponse {
+  console.error(`sin conexion con la API (${apiTarget()}): ${cause instanceof Error ? cause.message : String(cause)}`)
+  return NextResponse.json({ error: messagesFor(request)('apiMessages.servidorSinRespuesta') }, { status: 502 })
 }
 
 /** El cliente de la API para `/auth/*`, con el idioma y la IP de quien pide. */
@@ -74,7 +84,7 @@ export function serverClient(request: NextRequest, token: string | null = null):
   return createApiClient({
     baseUrl: apiTarget(),
     tokenProvider: () => token,
-    locale: () => request.headers.get('x-locale'),
+    locale: () => languageOf(request),
     fetch: (url, init) => fetch(url, { ...init, headers: { ...init?.headers, ...visitor } } as RequestInit),
   })
 }
@@ -112,9 +122,7 @@ export async function forwardToApi(request: NextRequest, path: string): Promise<
   try {
     upstream = await fetch(url, { method: request.method, headers, body: body && body.byteLength > 0 ? body : null, redirect: 'manual', cache: 'no-store' })
   } catch (error) {
-    // La direccion interna y la causa van al registro del servidor, no a la pantalla.
-    console.error(`sin conexion con la API (${apiTarget()}): ${(error as Error).message}`)
-    return NextResponse.json({ error: messagesFor(request)('apiMessages.servidorSinRespuesta') }, { status: 502 })
+    return unreachable(request, error)
   }
 
   const type = upstream.headers.get('content-type')
@@ -135,10 +143,12 @@ export async function forwardToApi(request: NextRequest, path: string): Promise<
 
 /** Un fallo de la API, contestado igual desde la web. Aqui y no en una ruta: Next solo admite metodos HTTP en `route.ts`. */
 export function failure(request: NextRequest, caught: unknown): NextResponse {
+  if (caught instanceof NetworkError) return unreachable(request, caught.cause)
   if (caught instanceof ApiError) {
     const status = caught.status > 0 ? caught.status : 502
     const body = caught.body && typeof caught.body === 'object' ? (caught.body as Record<string, unknown>) : {}
     return NextResponse.json({ ...body, error: caught.message }, { status })
   }
-  return NextResponse.json({ error: caught instanceof Error ? caught.message : messagesFor(request)('apiMessages.desconocido') }, { status: 500 })
+  console.error('fallo inesperado en /auth', caught)
+  return NextResponse.json({ error: messagesFor(request)('apiMessages.desconocido') }, { status: 500 })
 }
