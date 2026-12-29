@@ -59,12 +59,11 @@ export function keepAsking(client: Pick<ApiClient, 'purchaseDelivered'>, transac
     onDelivered()
   }
   const schedule = () => {
+    if (!live) return
     const gap = gaps[step++]
     if (gap === undefined) return stop()
-    timer = setTimeout(() => {
-      void ask()
-      schedule()
-    }, gap)
+    // La siguiente se programa al terminar esta: la respuesta de la ultima tambien cuenta.
+    timer = setTimeout(() => void ask().then(schedule), gap)
   }
   const onVisible = () => {
     if (Date.now() > until) return stop()

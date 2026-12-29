@@ -58,6 +58,14 @@ describe('seguir preguntando por una compra que tarda', () => {
     expect(purchaseDelivered).toHaveBeenCalledTimes(13)
   })
 
+  it('la respuesta de la ultima pregunta tambien cuenta', async () => {
+    const purchaseDelivered = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+    const onDelivered = vi.fn()
+    keepAsking({ purchaseDelivered }, 7, onDelivered, fakeTab().tab, [1000, 1000])
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(onDelivered).toHaveBeenCalledTimes(1)
+  })
+
   it('oculta no pregunta, y al volver pregunta sin repetirse', async () => {
     const purchaseDelivered = vi.fn().mockResolvedValue(false)
     const { tab, show } = fakeTab()
