@@ -41,7 +41,7 @@ export function PublicOrApp({ children, returnTo = '/mundos/explorar' }: { child
   return (
     <div className="shell fondo-mesas">
       <header className="shell-top">
-        <Link href="/" className="shell-logo" aria-label="Ad Astra Mentis, inicio">
+        <Link href="/" className="shell-logo" aria-label={t('home.irAInicio')}>
           <LogoHorizontal height={34} />
         </Link>
         <div className="shell-actions">

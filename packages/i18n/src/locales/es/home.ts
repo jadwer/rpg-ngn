@@ -38,4 +38,7 @@ export const home = {
   juegaExploraCreaComparte: 'Juega, explora, crea, comparte',
   pie: 'Pie',
   redes: 'Redes',
+  redPronto: '{{name}}: pronto',
+  irAPortada: 'Ad Astra Mentis, portada',
+  irAInicio: 'Ad Astra Mentis, inicio',
 }

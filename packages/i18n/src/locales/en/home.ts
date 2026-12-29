@@ -40,4 +40,7 @@ export const home: Messages<typeof es> = {
   juegaExploraCreaComparte: 'Play, explore, create, share',
   pie: 'Footer',
   redes: 'Social',
+  redPronto: '{{name}}: coming soon',
+  irAPortada: 'Ad Astra Mentis, home page',
+  irAInicio: 'Ad Astra Mentis, home',
 }

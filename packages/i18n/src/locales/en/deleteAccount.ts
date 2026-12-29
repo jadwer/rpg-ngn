@@ -14,4 +14,5 @@ export const deleteAccount: Messages<typeof es> = {
   puedesBorrarTuCuenta: 'You can delete your account whenever you want. What you wrote in games is kept without your name, because it also belongs to those who played with you. It is explained in the',
   jugadaArchivala: ' (played: archive it)',
   sinJugarPuedesBorrarla: ' (not played: you can delete it)',
+  borrarParaSiempre: 'Delete my account forever',
 }

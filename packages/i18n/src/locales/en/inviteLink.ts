@@ -10,4 +10,7 @@ export const inviteLink: Messages<typeof es> = {
   valeParaLasPlazas: 'It works for the seats the story allows and expires in a week.',
   invitarConUnEnlace: 'Invite with a link',
   enlaceDeLaMesa: 'Table link',
+  crearEnlace: 'Create link',
+  activoUno: 'There is an active link: 1 of {{max}} seats left. For security it cannot be shown again.',
+  activoVarios: 'There is an active link: {{count}} of {{max}} seats left. For security it cannot be shown again.',
 }

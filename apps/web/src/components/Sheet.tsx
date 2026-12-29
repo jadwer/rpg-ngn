@@ -101,7 +101,7 @@ export function Sheet({ sheet, portraitUri }: { sheet: SheetView; portraitUri?: 
               {item.note ? <span className="muted"> ({item.note})</span> : null}
             </p>
           ))}
-          {sheet.memoriesRecovered > 0 ? <p>Recuerdos recuperados: {sheet.memoriesRecovered}</p> : null}
+          {sheet.memoriesRecovered > 0 ? <p>{t('sheetUi.recuerdos', { count: sheet.memoriesRecovered })}</p> : null}
         </>
       ) : null}
 

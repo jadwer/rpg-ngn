@@ -81,7 +81,7 @@ export function HostPanel({ client, table, pack, session, loaded, suggestedCode,
         <button type="button" className="head" onClick={() => setExpanded((v) => !v)} aria-expanded={expanded}>
           <span className="t">{t('hostPanel.anfitrion')}</span>
           <span className="s">{session ? t('play.sessionOpen', { code: session.code }) : t('play.noSession')}</span>
-          <span className="muted">{expanded ? 'ocultar' : 'mostrar'}</span>
+          <span className="muted">{expanded ? t('hostPanel.ocultar') : t('hostPanel.mostrar')}</span>
         </button>
       )}
       {embedded || expanded ? (

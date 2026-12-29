@@ -34,4 +34,6 @@ export const turnPanel: Messages<typeof es> = {
   rollAction: 'What you try with this roll (optional)',
   rollActionPlaceholder: 'If I make it, I jump the wall and open the gate.',
   sacaste: 'You rolled {{n}}.',
+  enviar: 'Send',
+  cuantasIdeas: '{{count}} ideas',
 }

@@ -1,3 +1,4 @@
+import { t } from '@rpg-ngn/i18n'
 import Link from 'next/link'
 import { ISOTIPO, ISOTIPO_MINI, LOGO_HORIZONTAL, LOGO_VERTICAL, WORDMARK } from '../generated/brand'
 
@@ -33,7 +34,7 @@ export const LogoVertical = (p: MarkProps) => <Mark {...p} shape={LOGO_VERTICAL}
 /** Marca chica que lleva a la portada, para las cabeceras de entrar, crear cuenta y compañia. */
 export function BrandMark({ height = 34 }: { height?: number | undefined }) {
   return (
-    <Link href="/" className="brand-mark" aria-label="Ad Astra Mentis, portada">
+    <Link href="/" className="brand-mark" aria-label={t('home.irAPortada')}>
       <LogoHorizontal height={height} title="Ad Astra Mentis" />
     </Link>
   )

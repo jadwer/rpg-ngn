@@ -1,5 +1,6 @@
 import js from '@eslint/js'
 import tseslint from 'typescript-eslint'
+import visibleText from './eslint.visible-text.js'
 
 /**
  * Regla de dependencias del ADR (docs/11, D8): ningun package bajo packages/
@@ -24,6 +25,15 @@ export default tseslint.config(
     ignores: ['packages/*/src/**/*.test.ts', 'packages/*/src/**/*.test-helpers.ts', 'packages/*/scripts/**'],
     rules: {
       'no-restricted-imports': ['error', { patterns: platformImports }],
+    },
+  },
+  {
+    // Los textos legales van solo en español: esa es la version que obliga.
+    files: ['apps/web/src/**/*.tsx'],
+    ignores: ['apps/web/src/app/terminos/**', 'apps/web/src/app/privacidad/**'],
+    plugins: { rpg: { rules: { 'visible-text': visibleText } } },
+    rules: {
+      'rpg/visible-text': ['error', { allow: ['Ad Astra Mentis', 'Worlds born from imagination', 'Docs', 'GitHub'] }],
     },
   },
   {

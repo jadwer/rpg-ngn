@@ -354,7 +354,7 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
           }}
         >
           <span>{t('turnPanel.queHaceTuPersonaje')}</span>
-          {fortunePending && !fortuneLanded ? <span className="count">{t('turnPanel.tiraTuFortuna2')}</span> : shownIdeas.length > 0 ? <span className="count">{shownIdeas.length} ideas</span> : null}
+          {fortunePending && !fortuneLanded ? <span className="count">{t('turnPanel.tiraTuFortuna2')}</span> : shownIdeas.length > 0 ? <span className="count">{t('turnPanel.cuantasIdeas', { count: shownIdeas.length })}</span> : null}
         </button>
       ) : null}
       {canWrite && composing ? (
@@ -425,7 +425,7 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
           <div className="actions">
             <button type="button" className="btn primary" onClick={() => void send()} disabled={busy || text.trim().length === 0}>
               {busy ? <span className="spinner" aria-hidden /> : null}
-              Enviar
+              {t('turnPanel.enviar')}
             </button>
             {/* Dados rapidos solo en la mesa presencial: el numero va en el
                 texto y cuenta. Con el servidor tirando (engine, dice) se

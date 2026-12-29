@@ -12,4 +12,5 @@ export const profilePage = {
   lasContrasenasNoCoinciden: 'Las contraseñas no coinciden.',
   alMenos8Caracteres: 'Al menos 8 caracteres.',
   cambiarContrasena: 'Cambiar contraseña',
+  guardarCuenta: 'Guardar cuenta',
 }

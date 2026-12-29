@@ -116,7 +116,7 @@ export function DeleteAccount({ client, onDeleted }: Props) {
         {preview?.canDelete ? (
           <button type="button" className="btn danger" disabled={busy || password.length === 0} onClick={() => void submit()}>
             {busy ? <span className="spinner" aria-hidden /> : null}
-            Borrar mi cuenta para siempre
+            {t('deleteAccount.borrarParaSiempre')}
           </button>
         ) : null}
         <button

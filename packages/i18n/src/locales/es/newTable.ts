@@ -19,4 +19,6 @@ export const newTable = {
   laMesaYaExiste: 'La mesa ya existe. Invita a tus amigos ahora o después, desde Jugadores; cuando quieras, entra e inicia la partida.',
   eligePersonaje: 'Falta elegir tu personaje, o "Sin personaje" si solo vas a mirar y dirigir.',
   invitar: 'Invitar',
+  mundosNoCargaron: 'No se pudieron cargar los mundos.',
+  reintentar: 'Reintentar',
 }

@@ -213,7 +213,7 @@ export function InvitePanel({ client, table, meId, pack, onChanged, onUnauthoriz
 
       {found && state?.kind === 'accepted' && !alreadyMember ? (
         <div className="stack">
-          <div className="label">Personaje para {found.name}</div>
+          <div className="label">{t('invitePanel.personajePara', { name: found.name })}</div>
           {pack ? (
             <CharacterPicker characters={free} taken={taken} value={characterId} onChange={setCharacterId} allowNone noneContext="invite" />
           ) : remote.length > 0 ? (
@@ -224,7 +224,7 @@ export function InvitePanel({ client, table, meId, pack, onChanged, onUnauthoriz
           <div className="row">
             <button type="button" className="btn primary" onClick={() => void invite()} disabled={busy}>
               {busy ? <span className="spinner" aria-hidden /> : null}
-              Invitar a la mesa
+              {t('invitePanel.invitarALaMesa')}
             </button>
             <span className="hint">{characterId ? t('play.willPlay', { name: nameOf(characterId) }) : t('play.picksOnJoin')}</span>
           </div>

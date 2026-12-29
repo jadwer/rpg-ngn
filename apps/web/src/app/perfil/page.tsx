@@ -124,7 +124,7 @@ function Profile({ client, user, unauthorized, logout }: { client: ApiClient; us
         <div className="row">
           <button type="submit" className="btn primary" disabled={nameBusy || !name.trim() || !email.trim() || (name.trim() === user.name && email.trim() === user.email)}>
             {nameBusy ? <span className="spinner" aria-hidden /> : null}
-            Guardar cuenta
+            {t('profilePage.guardarCuenta')}
           </button>
         </div>
       </form>

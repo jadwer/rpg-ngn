@@ -69,4 +69,5 @@ export const guide = {
   algoNoFuncionaComo: '¿Algo no funciona como dice aquí? Escríbenos a',
   countdown: 'Cuando responden todos, empieza una cuenta atrás (la elige el anfitrión) y el GM narra. Cualquiera puede pulsar',
   fixThen: 'si quiere corregir algo; luego',
+  siLoPierdes: 'si lo pierdes, crea otro (el anterior deja de valer).',
 }

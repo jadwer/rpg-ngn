@@ -124,7 +124,7 @@ export function OwnKeys({ client, unauthorized }: { client: ApiClient; unauthori
                 />
               </label>
               <label className="field">
-                <span>Modelo (opcional)</span>
+                <span>{t('ownKeys.modeloOpcional')}</span>
                 <input className="input" value={model} onChange={(e) => setModel(e.target.value)} placeholder={t('ownKeys.elDelProveedorPor')} autoComplete="off" spellCheck={false} />
               </label>
               <div className="row">

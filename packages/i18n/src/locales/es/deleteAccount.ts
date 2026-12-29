@@ -12,4 +12,5 @@ export const deleteAccount = {
   puedesBorrarTuCuenta: 'Puedes borrar tu cuenta cuando quieras. Lo que escribiste en las partidas se conserva sin tu nombre, porque también es de quienes jugaron contigo. Lo explica el',
   jugadaArchivala: ' (jugada: archívala)',
   sinJugarPuedesBorrarla: ' (sin jugar: puedes borrarla)',
+  borrarParaSiempre: 'Borrar mi cuenta para siempre',
 }

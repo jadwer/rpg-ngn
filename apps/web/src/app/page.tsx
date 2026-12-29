@@ -204,7 +204,7 @@ export default function LandingPage() {
         </nav>
         <nav className="redes" aria-label={t('home.redes')}>
           {REDES.map((r) => (
-            <a key={r.nombre} href={r.href ?? '#'} target={r.href ? '_blank' : undefined} rel={r.href ? 'noreferrer' : undefined} aria-label={r.href ? r.nombre : `${r.nombre}, pronto`} title={r.href ? r.nombre : `${r.nombre}: pronto`} className={r.href ? undefined : 'pronto'}>
+            <a key={r.nombre} href={r.href ?? '#'} target={r.href ? '_blank' : undefined} rel={r.href ? 'noreferrer' : undefined} aria-label={r.href ? r.nombre : t('home.redPronto', { name: r.nombre })} title={r.href ? r.nombre : t('home.redPronto', { name: r.nombre })} className={r.href ? undefined : 'pronto'}>
               <svg viewBox="0 0 24 24" aria-hidden>
                 <path d={r.d} />
               </svg>

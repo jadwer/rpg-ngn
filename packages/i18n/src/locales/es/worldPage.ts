@@ -15,4 +15,6 @@ export const worldPage = {
   escenarioCompleto: 'Escenario completo',
   directorDeJuegoPor: 'GM por IA',
   imagenesDelMundo: 'Imágenes del mundo',
+  unPersonaje: '{{count}} personaje jugable con trasfondo',
+  variosPersonajes: '{{count}} personajes jugables con trasfondo',
 }

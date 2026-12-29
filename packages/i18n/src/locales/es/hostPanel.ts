@@ -18,4 +18,6 @@ export const hostPanel = {
   directorDeJuego: 'GM',
   yaJugada: ' (ya jugada)',
   momentoDelMundo: 'Momento del mundo o lo que pasa hoy; el GM la recibe',
+  ocultar: 'ocultar',
+  mostrar: 'mostrar',
 }

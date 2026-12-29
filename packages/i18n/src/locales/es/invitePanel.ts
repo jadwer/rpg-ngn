@@ -13,4 +13,6 @@ export const invitePanel = {
   amigos2: 'amigos',
   cargandoLosPersonajesDel: 'Cargando los personajes del pack...',
   correoEjemploCom: 'correo@ejemplo.com',
+  personajePara: 'Personaje para {{name}}',
+  invitarALaMesa: 'Invitar a la mesa',
 }

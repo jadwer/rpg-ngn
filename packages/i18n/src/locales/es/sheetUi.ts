@@ -11,4 +11,6 @@ export const sheetUi = {
   veilNote: 'Tu personaje no recuerda quién es. Elige por lo que ves: raza, clase y de qué es capaz. Lo demás lo descubres jugando.',
   vida: 'Vida',
   armadura: 'Armadura',
+  loJuega: 'lo juega {{name}}',
+  recuerdos: 'Recuerdos recuperados: {{count}}',
 }

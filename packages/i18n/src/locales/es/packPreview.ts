@@ -2,4 +2,5 @@
 export const packPreview = {
   noSePudoLeer: 'No se pudo leer este mundo.',
   cargando: 'Cargando...',
+  sesiones: 'Sesiones: {{names}}',
 }

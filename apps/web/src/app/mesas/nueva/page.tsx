@@ -36,6 +36,8 @@ export default function NewTablePage() {
  */
 function NewTable({ client, user, unauthorized }: { client: ApiClient; user: StoredUser; unauthorized: (notice?: string) => void }) {
   const [packs, setPacks] = useState<PackOption[]>([])
+  const [packsFailed, setPacksFailed] = useState(false)
+  const [packsAttempt, setPacksAttempt] = useState(0)
   const [packId, setPackId] = useState('')
   // null mientras llegan; vacio si el mundo no trae o no se pudieron pedir.
   const [remoteCharacters, setRemoteCharacters] = useState<PackCharacter[] | null>(null)
@@ -73,6 +75,7 @@ function NewTable({ client, user, unauthorized }: { client: ApiClient; user: Sto
   // Los packs que el servidor puede jugar (antes era una lista escrita a mano).
   useEffect(() => {
     let alive = true
+    setPacksFailed(false)
     void client.listPacks().then(
       (result) => {
         if (!alive) return
@@ -81,12 +84,14 @@ function NewTable({ client, user, unauthorized }: { client: ApiClient; user: Sto
         const pedido = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('mundo') : null
         setPackId((actual) => actual || result.find((p) => p.id === pedido)?.id || result.find((p) => p.id === PACK_ID)?.id || result[0]?.id || '')
       },
-      () => undefined,
+      () => {
+        if (alive) setPacksFailed(true)
+      },
     )
     return () => {
       alive = false
     }
-  }, [client])
+  }, [client, packsAttempt])
 
   // De un pack que la web no lleva dentro, los personajes los da el servidor.
   useEffect(() => {
@@ -195,7 +200,16 @@ function NewTable({ client, user, unauthorized }: { client: ApiClient; user: Sto
 
         <Panel title={t('newTable.queVanAJugar')}>
           <div className="mundos-opciones" role="radiogroup" aria-label={t('newTable.queVanAJugar')}>
-            {packs.length === 0 ? <p className="hint">{t('newTable.cargando')}</p> : null}
+            {packsFailed ? (
+              <div className="error" role="alert">
+                {t('newTable.mundosNoCargaron')}{' '}
+                <button type="button" className="btn ghost small" onClick={() => setPacksAttempt((n) => n + 1)}>
+                  {t('newTable.reintentar')}
+                </button>
+              </div>
+            ) : packs.length === 0 ? (
+              <p className="hint">{t('newTable.cargando')}</p>
+            ) : null}
             {packs.map((p) => (
               <WorldOption key={`${p.id}@${p.version}`} world={p} selected={packId === p.id} onSelect={() => chooseWorld(p.id)} />
             ))}

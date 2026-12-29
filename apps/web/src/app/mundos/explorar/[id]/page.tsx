@@ -174,7 +174,7 @@ function Mundo({ client, signedIn }: { client: ApiClient; signedIn: boolean }) {
           <ul>
             <li>{t('worldPage.escenarioCompleto')}</li>
             <li>
-              {world.characters} {world.characters === 1 ? 'personaje jugable' : 'personajes jugables'} con trasfondo
+              {t(world.characters === 1 ? 'worldPage.unPersonaje' : 'worldPage.variosPersonajes', { count: world.characters })}
             </li>
             {world.maps.length ? <li>{world.maps.length === 1 ? t('play.mapOf', { name: world.maps[0]!.name }) : t('play.mapsN', { count: world.maps.length })}</li> : null}
             <li>{world.sessions === 1 ? t('play.oneSession') : t('play.sessionsN', { count: world.sessions })}</li>

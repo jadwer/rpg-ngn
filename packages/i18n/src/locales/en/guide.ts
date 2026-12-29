@@ -71,4 +71,5 @@ export const guide: Messages<typeof es> = {
   algoNoFuncionaComo: 'Something does not work as it says here? Write to us at',
   countdown: 'When everyone has answered, a countdown starts (the host picks it) and the game master narrates. Anyone can press',
   fixThen: 'if they want to fix something; then',
+  siLoPierdes: 'if you lose it, create another (the previous one stops working).',
 }

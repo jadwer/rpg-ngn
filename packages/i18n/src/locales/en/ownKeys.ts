@@ -10,4 +10,5 @@ export const ownKeys: Messages<typeof es> = {
   cancelar: 'Cancel',
   antesDeGuardarlaSe: 'Before saving it we test it against the provider, so you do not find out it was wrong in the middle of a game.',
   elDelProveedorPor: 'The provider’s default',
+  modeloOpcional: 'Model (optional)',
 }

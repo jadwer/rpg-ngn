@@ -14,4 +14,5 @@ export const profilePage: Messages<typeof es> = {
   lasContrasenasNoCoinciden: 'The passwords do not match.',
   alMenos8Caracteres: 'At least 8 characters.',
   cambiarContrasena: 'Change password',
+  guardarCuenta: 'Save account',
 }

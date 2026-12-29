@@ -55,7 +55,7 @@ export function PackPreview({ client, packId, version }: Props) {
       </div>
       {sheets.sessions.length > 0 ? (
         <p className="hint">
-          Sesiones: {sheets.sessions.map((s) => s.title).join(' · ')}
+          {t('packPreview.sesiones', { names: sheets.sessions.map((s) => s.title).join(' · ') })}
         </p>
       ) : null}
     </div>

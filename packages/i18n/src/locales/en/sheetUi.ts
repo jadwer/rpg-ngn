@@ -13,4 +13,6 @@ export const sheetUi: Messages<typeof es> = {
   veilNote: 'Your character does not remember who they are. Choose by what you see: race, class and what they can do. The rest you discover by playing.',
   vida: 'HP',
   armadura: 'Armor',
+  loJuega: 'played by {{name}}',
+  recuerdos: 'Memories recovered: {{count}}',
 }

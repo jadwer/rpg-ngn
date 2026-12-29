@@ -20,4 +20,6 @@ export const hostPanel: Messages<typeof es> = {
   directorDeJuego: 'Game master',
   yaJugada: ' (already played)',
   momentoDelMundo: 'Moment in the world or what is happening today; the GM receives it',
+  ocultar: 'hide',
+  mostrar: 'show',
 }

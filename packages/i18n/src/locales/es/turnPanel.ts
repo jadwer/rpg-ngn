@@ -32,4 +32,6 @@ export const turnPanel = {
   rollAction: 'Qué intentas con esta tirada (opcional)',
   rollActionPlaceholder: 'Si paso, salto el muro y abro el portón.',
   sacaste: 'Sacaste {{n}}.',
+  enviar: 'Enviar',
+  cuantasIdeas: '{{count}} ideas',
 }

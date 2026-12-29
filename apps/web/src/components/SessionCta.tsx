@@ -37,7 +37,7 @@ export function SessionCta({ variant = 'landing' }: Props) {
         <Link href="/mesas" className="btn primary big">
           {t('cta.irATusMesas')}
         </Link>
-        <span className="hint">Sigues dentro como {session.user?.name}.</span>
+        <span className="hint">{t('cta.siguesDentro', { name: session.user?.name ?? '' })}</span>
       </div>
     ) : (
       <div className="cta">
@@ -57,7 +57,7 @@ export function SessionCta({ variant = 'landing' }: Props) {
         <Link href="/mesas" className="btn primary">
           {t('cta.tusMesas')}
         </Link>
-        <span className="hint">Sigues dentro como {session.user?.name}.</span>
+        <span className="hint">{t('cta.siguesDentro', { name: session.user?.name ?? '' })}</span>
       </div>
     )
   }

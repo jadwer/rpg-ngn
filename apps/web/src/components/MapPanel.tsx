@@ -132,7 +132,7 @@ export function MapPanel({ packId, maps, world, party, viewerCharacterId, nameOf
       {showLine ? (
         <section className="mapa" aria-label={t('mapPanel.mapaDeLaPartida')}>
           <button type="button" className="head" onClick={() => setOpen(true)}>
-            <span className="t">Mapa: {view.map.name}</span>
+            <span className="t">{t('mapPanel.mapa', { name: view.map.name })}</span>
             <span className="s">{resumen}</span>
             <span className="muted">{t('mapPanel.abrir')}</span>
           </button>
@@ -140,7 +140,7 @@ export function MapPanel({ packId, maps, world, party, viewerCharacterId, nameOf
       ) : null}
 
       {open ? (
-        <div className="mapa-modal" role="dialog" aria-modal="true" aria-label={`Mapa: ${view.map.name}`} onClick={() => setOpen(false)}>
+        <div className="mapa-modal" role="dialog" aria-modal="true" aria-label={t('mapPanel.mapa', { name: view.map.name })} onClick={() => setOpen(false)}>
           <div className="caja" onClick={(e) => e.stopPropagation()}>
             <header>
               <div className="titulos">

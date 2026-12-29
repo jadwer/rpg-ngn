@@ -88,7 +88,7 @@ export function InviteLink({ client, tableId }: Props) {
       ) : invite ? (
         <>
           <p className="hint">
-            Hay un enlace activo: {invite.seatsLeft === 1 ? 'queda un sitio' : `quedan ${invite.seatsLeft} sitios`} de {invite.maxUses}. Por seguridad no se puede volver a mostrar.
+            {t(invite.seatsLeft === 1 ? 'inviteLink.activoUno' : 'inviteLink.activoVarios', { count: invite.seatsLeft, max: invite.maxUses })}
           </p>
           <div className="row">
             <button type="button" className="btn small" disabled={busy} onClick={() => void crear()}>
@@ -105,7 +105,7 @@ export function InviteLink({ client, tableId }: Props) {
           <div className="row">
             <button type="button" className="btn primary small" disabled={busy} onClick={() => void crear()}>
               {busy ? <span className="spinner" aria-hidden /> : null}
-              Crear enlace
+              {t('inviteLink.crearEnlace')}
             </button>
             <span className="hint">{t('inviteLink.valeParaLasPlazas')}</span>
           </div>

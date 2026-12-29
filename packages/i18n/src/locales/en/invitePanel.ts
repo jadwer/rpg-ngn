@@ -15,4 +15,6 @@ export const invitePanel: Messages<typeof es> = {
   amigos2: 'friends',
   cargandoLosPersonajesDel: 'Loading the pack’s characters...',
   correoEjemploCom: 'email@example.com',
+  personajePara: 'Character for {{name}}',
+  invitarALaMesa: 'Invite to the table',
 }

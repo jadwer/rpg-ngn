@@ -8,4 +8,5 @@ export const ownKeys = {
   cancelar: 'Cancelar',
   antesDeGuardarlaSe: 'Antes de guardarla se prueba contra el proveedor, así no te enteras de que estaba mal a media partida.',
   elDelProveedorPor: 'El del proveedor por defecto',
+  modeloOpcional: 'Modelo (opcional)',
 }

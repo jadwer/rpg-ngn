@@ -35,7 +35,7 @@ export function GuideContent() {
           {t('guide.dentroDeLaMesa')} <b>{t('guide.jugadores')}</b> {t('guide.enLaBarraDel')} <b>{t('guide.crearEnlace')}</b>.
         </li>
         <li>
-          {t('guide.copialoYComparteloPor')} <b>{t('guide.soloSeMuestraUna')}</b>: si lo pierdes, crea otro (el anterior deja de valer).
+          {t('guide.copialoYComparteloPor')} <b>{t('guide.soloSeMuestraUna')}</b>: {t('guide.siLoPierdes')}
         </li>
         <li>{t('guide.sirveParaLasPlazas')}</li>
       </ol>

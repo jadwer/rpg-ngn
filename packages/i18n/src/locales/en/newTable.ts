@@ -21,4 +21,6 @@ export const newTable: Messages<typeof es> = {
   laMesaYaExiste: 'The table already exists. Invite your friends now or later, from Players; whenever you want, come in and start the game.',
   eligePersonaje: 'Choose your character, or "No character" if you will only watch and host.',
   invitar: 'Invite',
+  mundosNoCargaron: 'The worlds could not be loaded.',
+  reintentar: 'Try again',
 }

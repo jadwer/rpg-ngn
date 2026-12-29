@@ -10,4 +10,5 @@ export const cta: Messages<typeof es> = {
   yaTengoCuenta: 'I already have an account',
   entrar: 'Sign in',
   crearCuenta: 'Create account',
+  siguesDentro: 'You are still signed in as {{name}}.',
 }

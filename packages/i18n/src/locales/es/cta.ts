@@ -8,4 +8,5 @@ export const cta = {
   yaTengoCuenta: 'Ya tengo cuenta',
   entrar: 'Entrar',
   crearCuenta: 'Crear cuenta',
+  siguesDentro: 'Sigues dentro como {{name}}.',
 }

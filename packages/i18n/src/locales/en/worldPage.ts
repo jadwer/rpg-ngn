@@ -17,4 +17,6 @@ export const worldPage: Messages<typeof es> = {
   escenarioCompleto: 'Complete setting',
   directorDeJuegoPor: 'AI game master',
   imagenesDelMundo: 'Images of the world',
+  unPersonaje: '{{count}} playable character with a backstory',
+  variosPersonajes: '{{count}} playable characters with backstories',
 }

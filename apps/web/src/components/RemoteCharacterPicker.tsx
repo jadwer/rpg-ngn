@@ -62,7 +62,7 @@ export function RemoteCharacterPicker({ packId, characters, taken, value, onChan
             )}
             <div className="name">{character.name}</div>
             <div className="hint">{character.characterClass}</div>
-            {owner ? <div className="hint">lo juega {owner}</div> : character.roles.length > 0 ? <div className="hint">{character.roles.join(' / ')}</div> : null}
+            {owner ? <div className="hint">{t('sheetUi.loJuega', { name: owner })}</div> : character.roles.length > 0 ? <div className="hint">{character.roles.join(' / ')}</div> : null}
           </button>
         )
       })}
