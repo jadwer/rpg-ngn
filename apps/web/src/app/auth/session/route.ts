@@ -1,7 +1,7 @@
-import { ApiError, createApiClient } from '@rpg-ngn/api-client'
+import { ApiError } from '@rpg-ngn/api-client'
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
-import { apiTarget, clearSessionCookie, csrfOk, DEVICE_NAME, readSessionToken, setSessionCookie } from '../../../server/apiProxy'
+import { clearSessionCookie, csrfOk, DEVICE_NAME, readSessionToken, serverClient, setSessionCookie } from '../../../server/apiProxy'
 
 /**
  * POST /auth/session {email, password}: entra por la API en modo token y
@@ -24,7 +24,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const password = typeof payload.password === 'string' ? payload.password : ''
   if (!email || !password) return NextResponse.json({ error: 'Correo y contraseña son obligatorios.' }, { status: 422 })
 
-  const api = createApiClient({ baseUrl: apiTarget(), tokenProvider: () => null, locale: () => request.headers.get('x-locale') })
+  const api = serverClient(request)
   try {
     const result = await api.login(email, password, DEVICE_NAME)
     const response = NextResponse.json({ user: result.user, expiresAt: result.expiresAt })
@@ -39,7 +39,7 @@ export async function DELETE(request: NextRequest): Promise<NextResponse> {
   if (!csrfOk(request)) return NextResponse.json({ error: 'Petición rechazada.' }, { status: 403 })
   const token = readSessionToken(request)
   if (token) {
-    const api = createApiClient({ baseUrl: apiTarget(), tokenProvider: () => token })
+    const api = serverClient(request, token)
     await api.logout().catch(() => undefined)
   }
   const response = NextResponse.json({ ok: true })

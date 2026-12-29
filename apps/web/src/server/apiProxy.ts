@@ -1,5 +1,7 @@
+import { createApiClient, type ApiClient } from '@rpg-ngn/api-client'
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
+import { isIP } from 'node:net'
 
 /**
  * Lado servidor de la web (entrega 5b): el token de Sanctum vive en una
@@ -49,6 +51,28 @@ export function csrfOk(request: NextRequest): boolean {
   return SAFE_METHODS.has(request.method) || request.headers.get(CSRF_HEADER) === CSRF_VALUE
 }
 
+/**
+ * Las cabeceras con la IP del jugador para la API, firmadas con el secreto
+ * compartido (`IdentifyVisitor` de Atomo, 0.15.0). La IP sale de `X-Real-IP`,
+ * que escribe nginx. Sin secreto o sin IP valida no se manda ninguna.
+ */
+export function visitorHeaders(request: NextRequest): Record<string, string> {
+  const secret = process.env['ATOMO_STOREFRONT_SECRET'] ?? ''
+  const ip = request.headers.get('x-real-ip')?.trim() ?? ''
+  return secret.length >= 32 && isIP(ip) !== 0 ? { 'x-atomo-store-key': secret, 'x-atomo-visitor-ip': ip } : {}
+}
+
+/** El cliente de la API para `/auth/*`, con el idioma y la IP de quien pide. */
+export function serverClient(request: NextRequest, token: string | null = null): ApiClient {
+  const visitor = visitorHeaders(request)
+  return createApiClient({
+    baseUrl: apiTarget(),
+    tokenProvider: () => token,
+    locale: () => request.headers.get('x-locale'),
+    fetch: (url, init) => fetch(url, { ...init, headers: { ...init?.headers, ...visitor } } as RequestInit),
+  })
+}
+
 /** Cabeceras que viajan tal cual del navegador a la API. */
 // x-locale: el idioma que eligio la persona (i18n); sin el, la API solo veria el del navegador.
 const FORWARDED = ['accept', 'content-type', 'idempotency-key', 'accept-language', 'x-locale']
@@ -71,8 +95,7 @@ export async function forwardToApi(request: NextRequest, path: string): Promise<
   if (own) headers.set('authorization', own)
   else if (token) headers.set('authorization', `Bearer ${token}`)
 
-  const forwardedFor = request.headers.get('x-forwarded-for') ?? request.headers.get('x-real-ip')
-  if (forwardedFor) headers.set('x-forwarded-for', forwardedFor)
+  for (const [name, value] of Object.entries(visitorHeaders(request))) headers.set(name, value)
 
   // Bytes, no texto: `text()` reinterpretaba el cuerpo como UTF-8 y rompia
   // cualquier subida binaria (E2 del VAM del 19-09; la entrega 8 sube zips).

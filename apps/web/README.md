@@ -18,6 +18,7 @@ Variables (`.env.example`):
 | Variable | Lado | Uso |
 |---|---|---|
 | `API_PROXY_TARGET` | servidor | A donde el proxy de Next reenvia `/api/*` y contra que API entran `/auth/*`. Por defecto `http://127.0.0.1:8010` |
+| `ATOMO_STOREFRONT_SECRET` | servidor | El mismo de la API, 32 caracteres o mas. Acompaña a la IP del jugador (de `X-Real-IP`, que pone nginx) en las peticiones a la API |
 | `NEXT_PUBLIC_API_URL` | navegador | URL de la API que propone la pantalla de acceso. Sin ella, el propio origen de la web (proxy con cookie, sin CORS) |
 
 ## Sesion: cookie httpOnly y proxy

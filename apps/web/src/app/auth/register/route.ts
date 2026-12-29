@@ -1,7 +1,6 @@
-import { createApiClient } from '@rpg-ngn/api-client'
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
-import { apiTarget, csrfOk, DEVICE_NAME, setSessionCookie } from '../../../server/apiProxy'
+import { csrfOk, DEVICE_NAME, serverClient, setSessionCookie } from '../../../server/apiProxy'
 import { failure } from '../session/route'
 
 /**
@@ -24,7 +23,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
   const text = (key: string) => (typeof payload[key] === 'string' ? (payload[key] as string) : '')
 
-  const api = createApiClient({ baseUrl: apiTarget(), tokenProvider: () => null, locale: () => request.headers.get('x-locale') })
+  const api = serverClient(request)
   try {
     const result = await api.register({ name: text('name'), email: text('email'), password: text('password'), passwordConfirmation: text('passwordConfirmation'), ageConfirmed: payload['ageConfirmed'] === true }, DEVICE_NAME)
     if (result.kind === 'verify') return NextResponse.json({ pendingVerification: true, message: result.message }, { status: 201 })
