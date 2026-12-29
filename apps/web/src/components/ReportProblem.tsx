@@ -14,6 +14,8 @@ interface Props {
   onClose: () => void
   /** Desde la mesa: se ofrece adjuntarla (el turno en curso si lo hay). */
   table?: { tableId: string | number; turnId?: number | null | undefined } | null | undefined
+  /** Desde una compra: el reporte lleva el pago adjunto. */
+  payment?: number | undefined
   onUnauthorized?: (() => void) | undefined
 }
 
@@ -23,9 +25,9 @@ interface Props {
  * defecto, asi el equipo sabe donde paso sin preguntar. Al enviar deja el
  * enlace al reporte, que es el mismo que llega por correo.
  */
-export function ReportProblem({ client, onClose, table, onUnauthorized }: Props) {
+export function ReportProblem({ client, onClose, table, payment, onUnauthorized }: Props) {
   const path = usePathname() ?? '/'
-  const [subject, setSubject] = useState('')
+  const [subject, setSubject] = useState(payment === undefined ? '' : t('checkout.asuntoPago', { id: payment }))
   const [message, setMessage] = useState('')
   const [attach, setAttach] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -41,7 +43,7 @@ export function ReportProblem({ client, onClose, table, onUnauthorized }: Props)
     setBusy(true)
     setError(null)
     try {
-      const about = supportAbout(table ?? null, attach)
+      const about = payment === undefined ? supportAbout(table ?? null, attach) : { type: 'payment' as const, id: String(payment) }
       const context = supportContext({ path, userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : null })
       const ticket = await client.createSupportTicket({ subject, message, context, ...(about ? { about } : {}) })
       setSent(ticket)
@@ -94,6 +96,7 @@ export function ReportProblem({ client, onClose, table, onUnauthorized }: Props)
                 />
               </label>
               {tooShort ? <p className="hint">{t('support.minimoCaracteres', { min: SUPPORT_MESSAGE_MIN, count: length })}</p> : null}
+              {payment === undefined ? null : <p className="hint">{t('checkout.pagoAdjunto', { id: payment })}</p>}
               {table ? (
                 <>
                   <label className="check">

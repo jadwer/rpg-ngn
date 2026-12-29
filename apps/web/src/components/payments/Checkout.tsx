@@ -7,6 +7,9 @@ import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-
 import { loadStripe, type Stripe } from '@stripe/stripe-js'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Isotipo } from '../Brand'
+import { ReportProblem } from '../ReportProblem'
+import { waitForDelivery } from '../../lib/purchase-delivery'
+import { PurchaseOnItsWay } from './PurchaseOnItsWay'
 
 // Stripe.js se carga una vez por clave, aunque se abran varios pagos.
 const stripes = new Map<string, Promise<Stripe | null>>()
@@ -98,15 +101,19 @@ export type CatalogProduct = { kind: 'pase'; name: string } | { kind: 'mundo'; i
 
 /**
  * Comprar el pase de temporada o un mundo (E9 3c y 3d) en una ventana sobre
- * la pagina: arranca el pago, pide la tarjeta y, al confirmarse, la tarjeta
- * dorada. `onDone` vuelve a cargar el catalogo, que cambia cuando el webhook
- * entrega lo comprado (uno o varios segundos despues).
+ * la pagina: arranca el pago, pide la tarjeta y, cuando el webhook entrega lo
+ * comprado (uno o varios segundos despues), la tarjeta dorada; si tarda, dice
+ * que el pago llego y como pedir ayuda. Con una compra igual todavia por
+ * entregar no se arranca otro pago. `onDone` vuelve a cargar el catalogo.
  */
 export function CatalogCheckout({ client, product, onClose, onDone }: { client: ApiClient; product: CatalogProduct; onClose: () => void; onDone: () => Promise<void> }) {
   const [purchase, setPurchase] = useState<CatalogPurchase | null>(null)
   const [stripe, setStripe] = useState<Promise<Stripe | null> | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [paid, setPaid] = useState(false)
+  // El pago recibido que todavia no se entrega.
+  const [onItsWay, setOnItsWay] = useState<{ id: number; late: boolean } | null>(null)
+  const [helping, setHelping] = useState(false)
   const started = useRef(false)
 
   useEffect(() => {
@@ -114,6 +121,12 @@ export function CatalogCheckout({ client, product, onClose, onDone }: { client: 
     started.current = true
     void (async () => {
       try {
+        const awaiting = await client.awaitingPurchases().catch(() => [])
+        const same = awaiting.find((p) => p.kind === product.kind && (product.kind !== 'mundo' || p.item === product.id))
+        if (same) {
+          setOnItsWay({ id: same.id, late: true })
+          return
+        }
         const { publishableKey } = await client.listCredits()
         if (!publishableKey) throw new Error('sin clave')
         setStripe(stripeFor(publishableKey))
@@ -125,12 +138,20 @@ export function CatalogCheckout({ client, product, onClose, onDone }: { client: 
   }, [client, product])
 
   const paidNow = async () => {
-    setPaid(true)
-    for (const wait of [0, 2500, 6000]) {
-      await new Promise((resolve) => setTimeout(resolve, wait))
-      await onDone()
+    if (!purchase) return
+    setError(null)
+    setOnItsWay({ id: purchase.transactionId, late: false })
+    if (await waitForDelivery(client, purchase.transactionId)) {
+      setOnItsWay(null)
+      setPaid(true)
+    } else {
+      setOnItsWay({ id: purchase.transactionId, late: true })
     }
+    await onDone()
   }
+
+  // El reporte toma el lugar de la ventana: dos paneles encimados no se leen en el telefono.
+  if (helping && onItsWay) return <ReportProblem client={client} payment={onItsWay.id} onClose={() => setHelping(false)} />
 
   const blessing = catalogBlessing(product.kind, product.name)
   return (
@@ -138,6 +159,8 @@ export function CatalogCheckout({ client, product, onClose, onDone }: { client: 
       <div className="recap-card checkout-card">
         {paid ? (
           <Blessing {...blessing} onClose={onClose} />
+        ) : onItsWay ? (
+          <PurchaseOnItsWay {...onItsWay} focus onHelp={() => setHelping(true)} onClose={onClose} />
         ) : (
           <>
             <h2>{product.kind === 'pase' ? t('play.passOf', { name: product.name }) : product.name}</h2>

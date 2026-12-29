@@ -1,12 +1,15 @@
 'use client'
 
 import { language, t } from '@rpg-ngn/i18n'
-import { ApiError, type ApiClient, type CreditBalance, type CreditPack } from '@rpg-ngn/api-client'
+import { ApiError, type ApiClient, type AwaitingPurchase, type CreditBalance, type CreditPack } from '@rpg-ngn/api-client'
 import { balanceText, bucketText, buyablePacks, comingSoonPacks, lowBalance, packCharge, packDescription, packName, packPrice, packValue, purchaseBlessing } from '@rpg-ngn/ui-logic'
 import { Elements } from '@stripe/react-stripe-js'
 import { type Stripe } from '@stripe/stripe-js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Blessing, PayForm, stripeFor } from './payments/Checkout'
+import { waitForDelivery } from '../lib/purchase-delivery'
+import { PurchaseOnItsWay } from './payments/PurchaseOnItsWay'
+import { ReportProblem } from './ReportProblem'
 
 /**
  * Creditos de prepago: saldo, paquetes y pago con Stripe.
@@ -20,18 +23,24 @@ export function CreditsPanel({ client, unauthorized }: { client: ApiClient; unau
   const [balance, setBalance] = useState<CreditBalance | null>(null)
   const [ownKey, setOwnKey] = useState(false)
   const [stripePromise, setStripePromise] = useState<Promise<Stripe | null> | null>(null)
-  const [buying, setBuying] = useState<{ pack: CreditPack; clientSecret: string } | null>(null)
+  const [buying, setBuying] = useState<{ pack: CreditPack; clientSecret: string; transactionId: number } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   // La compra que acaba de salir bien: se celebra en una tarjeta propia.
   const [blessed, setBlessed] = useState<number | null>(null)
 
+  // Pagos recibidos sin entregar: el que se acaba de hacer y los que ya estaban.
+  const [justPaid, setJustPaid] = useState<{ id: number; late: boolean } | null>(null)
+  const [awaiting, setAwaiting] = useState<AwaitingPurchase[]>([])
+  const [helpWith, setHelpWith] = useState<number | null>(null)
+
   const load = useCallback(async () => {
     try {
       const { packs: lista, balance: saldo, publishableKey } = await client.listCredits()
       setPacks(lista)
       setBalance(saldo)
+      setAwaiting(await client.awaitingPurchases().catch(() => []))
       // Con clave propia el cupo no se gasta: el saldo se cuenta igual pero no
       // se anuncia como el limite de lo que puede jugar.
       setOwnKey((await client.listOwnKeys().catch(() => [])).some((k) => k.configured))
@@ -59,7 +68,7 @@ export function CreditsPanel({ client, unauthorized }: { client: ApiClient; unau
     setNotice(null)
     try {
       const purchase = await client.buyCredits(pack.id)
-      setBuying({ pack, clientSecret: purchase.clientSecret })
+      setBuying({ pack, clientSecret: purchase.clientSecret, transactionId: purchase.transactionId })
     } catch (e) {
       if (e instanceof ApiError && e.isUnauthorized) return unauthorized()
       setError(e instanceof ApiError ? e.message : t('play.paymentStartFailed'))
@@ -69,20 +78,25 @@ export function CreditsPanel({ client, unauthorized }: { client: ApiClient; unau
     }
   }
 
-  const done = async (turns: number) => {
+  // El saldo lo sube el webhook de Stripe, que llega uno o varios segundos
+  // despues: se celebra cuando los turnos ya estan, no antes.
+  const done = async (turns: number, id: number) => {
     setBuying(null)
     setNotice(null)
-    setBlessed(turns)
-    await load()
-    // El saldo lo sube el webhook de Stripe, que llega uno o varios segundos
-    // despues: se vuelve a mirar un par de veces para que se vea sin recargar.
-    for (const wait of [2500, 6000]) {
-      await new Promise((resolve) => setTimeout(resolve, wait))
-      await load()
+    setError(null)
+    setJustPaid({ id, late: false })
+    if (await waitForDelivery(client, id)) {
+      setJustPaid(null)
+      setBlessed(turns)
+    } else {
+      setJustPaid({ id, late: true })
     }
+    await load()
   }
 
   const venta = useMemo(() => buyablePacks(packs), [packs])
+  const waiting = awaiting.filter((p) => p.id !== justPaid?.id)
+  const turnsOnTheirWay = justPaid !== null || waiting.some((p) => p.kind === 'turnos')
   const pronto = useMemo(() => comingSoonPacks(packs), [packs])
 
   return (
@@ -108,13 +122,20 @@ export function CreditsPanel({ client, unauthorized }: { client: ApiClient; unau
 
       {blessed !== null ? <Blessing {...purchaseBlessing(blessed)} onClose={() => setBlessed(null)} /> : null}
 
-      {buying && stripePromise ? (
+      {justPaid ? <PurchaseOnItsWay {...justPaid} focus onHelp={() => setHelpWith(justPaid.id)} /> : null}
+      {waiting.map((p) => (
+        <PurchaseOnItsWay key={p.id} id={p.id} late onHelp={() => setHelpWith(p.id)} />
+      ))}
+      {helpWith !== null ? <ReportProblem client={client} payment={helpWith} onClose={() => setHelpWith(null)} onUnauthorized={unauthorized} /> : null}
+
+      {/* Con turnos pagados en camino no se ofrecen paquetes: nadie debe pagar dos veces por impaciencia. */}
+      {turnsOnTheirWay ? null : buying && stripePromise ? (
         <Elements stripe={stripePromise} options={{ clientSecret: buying.clientSecret, locale: language() }}>
           <PayForm
             summary={t('creditsPanel.resumenCompra', { name: packName(buying.pack), price: packPrice(buying.pack), turns: buying.pack.turns })}
             payLabel={packCharge(buying.pack)}
             pendingNote={t('creditsPanel.pagoQuedoPendiente')}
-            onPaid={() => done(buying.pack.turns)}
+            onPaid={() => done(buying.pack.turns, buying.transactionId)}
             onCancel={() => setBuying(null)}
             onError={setError}
           />

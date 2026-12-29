@@ -165,3 +165,14 @@ describe('soporte', () => {
     await expect(api.createSupportTicket({ message: 'No carga el turno.' })).rejects.toMatchObject({ status: 429, message: 'Enviaste muchos reportes en la última hora.' })
   })
 })
+
+describe('compras por entregar', () => {
+  it('pregunta por las que faltan y por una', async () => {
+    const { api } = client({
+      'GET /api/v1/purchases/awaiting': { body: { data: [{ id: 7, kind: 'turnos', item: 'turnos-60', paidAt: null }] } },
+      'GET /api/v1/purchases/7': { body: { data: { id: 7, delivered: false } } },
+    })
+    expect((await api.awaitingPurchases())[0]?.item).toBe('turnos-60')
+    expect(await api.purchaseDelivered(7)).toBe(false)
+  })
+})

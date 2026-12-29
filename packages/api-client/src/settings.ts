@@ -309,6 +309,14 @@ export interface CreditPurchase {
   turns: number
 }
 
+/** Una compra propia cobrada que todavia no se entrega. `item` es el paquete, el mundo o la temporada. */
+export interface AwaitingPurchase {
+  id: number
+  kind: 'turnos' | 'pase' | 'mundo' | 'bendicion'
+  item: string | null
+  paidAt: string | null
+}
+
 export interface SettingsApi {
   listGmPresets(): Promise<{ presets: GmPreset[]; defaultPreset: string }>
   /** Los packs instalados en el servidor. Sustituye a la lista escrita a mano en cada cliente. */
@@ -357,6 +365,10 @@ export interface SettingsApi {
   listCredits(): Promise<{ packs: CreditPack[]; balance: CreditBalance; publishableKey: string }>
   /** Arranca la compra: devuelve el clientSecret para confirmar contra Stripe. Los turnos los suma el webhook. */
   buyCredits(packId: string): Promise<CreditPurchase>
+  /** Las compras propias cobradas y sin entregar; 404 si la API es anterior a esto. */
+  awaitingPurchases(): Promise<AwaitingPurchase[]>
+  /** Si un pago propio ya se entrego; 404 si la API es anterior a esto. */
+  purchaseDelivered(transactionId: number): Promise<boolean>
   /** Las claves propias del usuario: cuales hay, sin la credencial. */
   listOwnKeys(): Promise<OwnKey[]>
   /** Guarda la clave del usuario; el servidor la comprueba antes (422 si el proveedor la rechaza). */
@@ -517,6 +529,16 @@ export function settingsApi(request: Request): SettingsApi {
     async buyCredits(packId) {
       const { data } = await request<{ data: CreditPurchase }>('/api/v1/credits/purchases', { method: 'POST', body: { pack: packId } })
       return data.data
+    },
+
+    async awaitingPurchases() {
+      const { data } = await request<{ data: AwaitingPurchase[] }>('/api/v1/purchases/awaiting')
+      return data.data
+    },
+
+    async purchaseDelivered(transactionId) {
+      const { data } = await request<{ data: { delivered: boolean } }>(`/api/v1/purchases/${transactionId}`)
+      return data.data.delivered
     },
 
     async listOwnKeys() {

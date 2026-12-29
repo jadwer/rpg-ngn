@@ -9,3 +9,22 @@
 .shop-perks li + li {
   margin-top: 4px;
 }
+
+/* Pago recibido y compra por entregar: un aviso tranquilo, ni error ni fiesta. */
+.compra-en-camino {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel-2);
+}
+.compra-en-camino h2 {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+}
+.compra-en-camino p {
+  margin: 0 0 10px;
+  overflow-wrap: anywhere;
+}
+.compra-en-camino .btn {
+  margin-right: 8px;
+}
