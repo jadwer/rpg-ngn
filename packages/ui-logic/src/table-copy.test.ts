@@ -1,7 +1,7 @@
 import { setLanguage } from '@rpg-ngn/i18n'
 import type { PackOption } from '@rpg-ngn/api-client'
 import { describe, expect, it } from 'vitest'
-import { characterNameFrom, noCharacterText, packOptionLabel, packOriginText, packStatusText, packSummaryText, premisePlaceholder, retirementText, tableCardMeta, tableNamePlaceholder, tableRetirement } from './table-copy.js'
+import { characterNameFrom, newTableName, noCharacterText, packOptionLabel, packOriginText, packStatusText, packSummaryText, premisePlaceholder, retirementText, tableCardMeta, tableNamePlaceholder, tableRetirement } from './table-copy.js'
 
 const pack = (over: Partial<PackOption> = {}): PackOption => ({
   id: 'pilot',
@@ -37,6 +37,14 @@ describe('table-copy', () => {
       setLanguage('es')
     }
     expect(premisePlaceholder(barrio)).toContain('Volviste por el velorio de tu madre')
+  })
+
+  it('sin nombre escrito, la mesa nace con el sugerido y nunca queda sin nombre', () => {
+    const botica = pack({ name: 'El té que nadie probó' })
+    expect(newTableName('', botica)).toBe('El té que nadie probó, sábado')
+    expect(newTableName('   ', null)).toBe('La mesa del sábado')
+    expect(newTableName('  Los   del jueves ', botica)).toBe('Los del jueves')
+    expect(newTableName('', pack({ name: 'x'.repeat(200) }))).toHaveLength(120)
   })
 
   it('sin pack todavia, el ejemplo es neutro y no menciona ninguno', () => {

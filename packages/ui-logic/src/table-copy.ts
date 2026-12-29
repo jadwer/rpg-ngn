@@ -28,6 +28,15 @@ export function tableNamePlaceholder(pack: Pick<PackOption, 'name'> | null): str
 }
 
 /**
+ * El nombre con el que se crea la mesa: el escrito, o el sugerido si el campo
+ * quedo vacio.
+ */
+export function newTableName(typed: string, pack: Pick<PackOption, 'name'> | null): string {
+  const name = typed.trim().replace(/\s+/g, ' ') || tableNamePlaceholder(pack)
+  return name.slice(0, 120).trim()
+}
+
+/**
  * Ejemplo de premisa. Sin pack, uno neutro; con pack, se apoya en su nombre
  * y su lema, que es lo unico suyo que conocemos sin cargar el contenido.
  */

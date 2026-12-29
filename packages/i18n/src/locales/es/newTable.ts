@@ -3,6 +3,7 @@ export const newTable = {
   irALaMesa: 'Ir a la mesa',
   nuevaMesa: 'Nueva mesa',
   nombre: 'Nombre',
+  sinNombre: 'Si lo dejas vacío, se llamará como el ejemplo.',
   cargando: 'Cargando…',
   cargandoLosPersonajesDel: 'Cargando los personajes del pack...',
   cargandoElPack: 'Cargando el pack...',

@@ -5,6 +5,7 @@ export const newTable: Messages<typeof es> = {
   irALaMesa: 'Go to the table',
   nuevaMesa: 'New table',
   nombre: 'Name',
+  sinNombre: 'If you leave it empty, it will be named like the example.',
   cargando: 'Loading…',
   cargandoLosPersonajesDel: 'Loading the pack’s characters...',
   cargandoElPack: 'Loading the pack...',

@@ -1,7 +1,7 @@
 import { t, language, type Language } from '@rpg-ngn/i18n'
 import { ApiError, packPortraitUrl, withProvider, type ApiClient, type GmPreset, type PackCharacter, type PackOption, type TableSummary } from '@rpg-ngn/api-client'
 import type { LoadedPack } from '@rpg-ngn/content'
-import { defaultSessionLength, SESSION_LENGTHS, sessionLengthLabel, withSessionLength, type SessionLength, newTableLanguage, worldLanguageNote, worldLanguages, cleanTableName, packCharacters, packOptionLabel, packSummaryText, premisePlaceholder, presetOptionParts, providerForNewTable, selectablePresets, tableNamePlaceholder } from '@rpg-ngn/ui-logic'
+import { defaultSessionLength, SESSION_LENGTHS, sessionLengthLabel, withSessionLength, type SessionLength, newTableLanguage, worldLanguageNote, worldLanguages, newTableName, packCharacters, packOptionLabel, packSummaryText, premisePlaceholder, presetOptionParts, providerForNewTable, selectablePresets, tableNamePlaceholder } from '@rpg-ngn/ui-logic'
 import { useEffect, useMemo, useState } from 'react'
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { Backdrop } from '../../components/Backdrop'
@@ -51,7 +51,6 @@ export function NewTableScreen({ client, user, pack, onBack, onOpen, onUnauthori
   const [created, setCreated] = useState<TableSummary | null>(null)
 
   const characters = useMemo(() => packCharacters(pack), [pack])
-  const cleanName = cleanTableName(name)
   const option = useMemo(() => packs.find((p) => p.id === packId) ?? null, [packs, packId])
   // Idioma de la mesa, como la web: el de la interfaz si el mundo lo trae; si
   // no, el del mundo. Con mas de uno, lo elige quien crea la mesa (02-10).
@@ -124,7 +123,6 @@ export function NewTableScreen({ client, user, pack, onBack, onOpen, onUnauthori
   }, [client])
 
   const submit = async () => {
-    if (!cleanName) return
     setBusy(true)
     setError(null)
     try {
@@ -134,7 +132,7 @@ export function NewTableScreen({ client, user, pack, onBack, onOpen, onUnauthori
       // del 19-09, movil A1). Sin version: el motor resuelve la unica que tiene.
       const elegido = option ?? PACK_OPTION
       const ruleset = option ? option.system : PACK_OPTION.ruleset
-      const table = await client.createTable({ name: cleanName, packId: elegido.id, packVersion: elegido.version, ruleset, premise, settings: withSessionLength({ ...(provider ? withProvider({}, provider) : {}), language: tableLang }, sessionLength) })
+      const table = await client.createTable({ name: newTableName(name, option), packId: elegido.id, packVersion: elegido.version, ruleset, premise, settings: withSessionLength({ ...(provider ? withProvider({}, provider) : {}), language: tableLang }, sessionLength) })
       if (characterId) await client.setOwnerCharacter(table.id, user.id, characterId)
       setCreated(await client.table(table.id))
     } catch (caught) {
@@ -180,7 +178,7 @@ export function NewTableScreen({ client, user, pack, onBack, onOpen, onUnauthori
           ) : (
             <>
               <Panel title={t('newTable.laMesa')}>
-                <Field label={t('newTable.nombre')} value={name} onChangeText={setName} placeholder={tableNamePlaceholder(option)} maxLength={120} autoFocus />
+                <Field label={t('newTable.nombre')} value={name} onChangeText={setName} hint={t('newTable.sinNombre')} placeholder={tableNamePlaceholder(option)} maxLength={120} autoFocus />
               </Panel>
               <Panel title={t('newTable.queVanAJugar')}>
                 {packs.length > 1 ? (
@@ -229,7 +227,7 @@ export function NewTableScreen({ client, user, pack, onBack, onOpen, onUnauthori
               </Panel>
               {error ? <Text style={styles.error}>{error}</Text> : null}
               <View style={styles.actions}>
-                <Button label={t('mobile.newTableScreen.crearMesa')} primary busy={busy} disabled={!cleanName} onPress={() => void submit()} />
+                <Button label={t('mobile.newTableScreen.crearMesa')} primary busy={busy} onPress={() => void submit()} />
                 <Text style={styles.hint}>{t('mobile.newTableScreen.despuesPodrasProbarEl')}</Text>
               </View>
             </>

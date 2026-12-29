@@ -2,7 +2,7 @@
 
 import { language, t, type Language } from '@rpg-ngn/i18n'
 import { ApiError, withProvider, type ApiClient, type GmPreset, type PackCharacter, type PackOption, type TableSummary } from '@rpg-ngn/api-client'
-import { defaultSessionLength, SESSION_LENGTHS, sessionLengthLabel, withSessionLength, type SessionLength, newTableLanguage, worldLanguageNote, worldLanguages, packCharacters, packSummaryText, premisePlaceholder, presetOptionParts, providerForNewTable, selectablePresets, tableNamePlaceholder } from '@rpg-ngn/ui-logic'
+import { defaultSessionLength, SESSION_LENGTHS, sessionLengthLabel, withSessionLength, type SessionLength, newTableLanguage, worldLanguageNote, worldLanguages, newTableName, packCharacters, packSummaryText, premisePlaceholder, presetOptionParts, providerForNewTable, selectablePresets, tableNamePlaceholder } from '@rpg-ngn/ui-logic'
 import Link from 'next/link'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { CharacterPicker } from '../../../components/CharacterPicker'
@@ -131,7 +131,7 @@ function NewTable({ client, user, unauthorized }: { client: ApiClient; user: Sto
       // siempre el del piloto y una mesa de intriga nacia con reglas de combate
       // (VAM del 19-09, motor A1). Sin version: el motor resuelve la unica que
       // tiene; la API rechaza con 422 un ruleset distinto al del pack (R2).
-      const table = await client.createTable({ name: name.trim(), packId: option.id, packVersion: option.version, ruleset: option.system || RULESET_ID, premise, settings: withSessionLength({ ...(provider ? withProvider({}, provider) : {}), language: tableLang }, sessionLength) })
+      const table = await client.createTable({ name: newTableName(name, option), packId: option.id, packVersion: option.version, ruleset: option.system || RULESET_ID, premise, settings: withSessionLength({ ...(provider ? withProvider({}, provider) : {}), language: tableLang }, sessionLength) })
       if (characterId) await client.setOwnerCharacter(table.id, user.id, characterId)
       setCreated(await client.table(table.id))
     } catch (caught) {
@@ -173,7 +173,8 @@ function NewTable({ client, user, unauthorized }: { client: ApiClient; user: Sto
         <Panel title={t('newTable.laMesa')}>
           <label className="field">
             <span>{t('newTable.nombre')}</span>
-            <input className="input" name="nombre" value={name} onChange={(e) => setName(e.target.value)} placeholder={tableNamePlaceholder(option)} maxLength={120} required autoFocus />
+            <input className="input" name="nombre" value={name} onChange={(e) => setName(e.target.value)} placeholder={tableNamePlaceholder(option)} maxLength={120} autoFocus />
+            <span className="hint">{t('newTable.sinNombre')}</span>
           </label>
         </Panel>
 
@@ -255,7 +256,7 @@ function NewTable({ client, user, unauthorized }: { client: ApiClient; user: Sto
         {error ? <div className="error">{error}</div> : null}
 
         <div className="row">
-          <button type="submit" className="btn primary" disabled={busy || !name.trim() || !option}>
+          <button type="submit" className="btn primary" disabled={busy || !option}>
             {busy ? <span className="spinner" aria-hidden /> : null}
             {t('tablesPage.crearMesa')}
           </button>
