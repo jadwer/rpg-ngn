@@ -1,6 +1,7 @@
 import { parseVoiceSettings, type VoiceSettings } from '@rpg-ngn/ui-logic'
 import Constants from 'expo-constants'
 import * as SecureStore from 'expo-secure-store'
+import { createDrafts } from './drafts'
 import { isUnusableServerUrl, PUBLIC_SERVER_URL } from './server-url'
 
 /**
@@ -41,7 +42,7 @@ export function metroServerUrl(): string | null {
 
 export const DEFAULT_SERVER_URL = defaultServerUrl()
 
-const KEYS = { serverUrl: 'rpg.server-url', token: 'rpg.token', user: 'rpg.user', voice: 'rpg.voice', autoRead: 'rpg.autoread', voiceNotice: 'rpg.voice-notice', language: 'rpg.lang', pushToken: 'rpg.push-token' } as const
+const KEYS = { serverUrl: 'rpg.server-url', token: 'rpg.token', user: 'rpg.user', voice: 'rpg.voice', autoRead: 'rpg.autoread', voiceNotice: 'rpg.voice-notice', language: 'rpg.lang', pushToken: 'rpg.push-token', draft: 'rpg.draft' } as const
 
 export interface StoredUser {
   id: string
@@ -65,6 +66,9 @@ async function write(key: string, value: string | null): Promise<void> {
     // sin almacen seguro (web, simulador sin keychain): la sesion dura lo que dure la app
   }
 }
+
+/** Lo que se estaba escribiendo en la mesa. */
+export const drafts = createDrafts({ read: () => read(KEYS.draft), write: (value) => write(KEYS.draft, value) })
 
 export const storage = {
   async serverUrl(): Promise<string> {

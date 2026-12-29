@@ -1,10 +1,13 @@
 import { ApiError, type ApiClient } from '@rpg-ngn/api-client'
 import { t } from '@rpg-ngn/i18n'
 import { useEffect, useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { AppState, StyleSheet, Text, View } from 'react-native'
 import { theme } from '../theme'
 import { Button } from './Button'
 import { Panel } from './Panel'
+
+/** Los roles a los que la API deja crear mesas sin confirmar. */
+const EXEMPT = ['god', 'admin']
 
 /**
  * Aviso de correo sin confirmar, con el boton para pedir el enlace otra vez.
@@ -19,12 +22,20 @@ export function VerifyEmailNotice({ client }: { client: ApiClient }) {
 
   useEffect(() => {
     let alive = true
-    client
-      .profile()
-      .then((p) => alive && setVerified(p.emailVerified))
-      .catch(() => alive && setVerified(true))
+    const check = () =>
+      void client
+        .profile()
+        .then((p) => alive && setVerified(p.emailVerified || (p.role !== null && EXEMPT.includes(p.role))))
+        // Sin respuesta no se afirma nada: se queda como estaba.
+        .catch(() => undefined)
+    check()
+    // El enlace se abre en el navegador: al volver a la app, el aviso se quita solo.
+    const watcher = AppState.addEventListener('change', (state) => {
+      if (state === 'active') check()
+    })
     return () => {
       alive = false
+      watcher.remove()
     }
   }, [client])
 

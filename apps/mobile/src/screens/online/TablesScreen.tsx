@@ -1,7 +1,7 @@
 import { t } from '@rpg-ngn/i18n'
 import { memberOf, packArtUrl, packPortraitUrl, type ApiClient, type PackCharacter, type PackOption, type TableSummary } from '@rpg-ngn/api-client'
 import type { LoadedPack } from '@rpg-ngn/content'
-import { characterNameFrom, filterCounts, filterLabel, filterTables, relativeTime, seatLabel, stateLabel, TABLE_FILTERS, tableState, worldOf, worldTags, type TableFilter } from '@rpg-ngn/ui-logic'
+import { characterNameFrom, filterCounts, filterLabel, filterTables, neverPlayed, relativeTime, seatLabel, TABLE_FILTERS, tableState, tableStateLabel, worldOf, worldTags, type TableFilter } from '@rpg-ngn/ui-logic'
 import { useMemo, useState } from 'react'
 import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { Backdrop } from '../../components/Backdrop'
@@ -12,6 +12,7 @@ import { JoinByLink } from '../../components/JoinByLink'
 import { Portrait } from '../../components/Portrait'
 import { ChronicleShortcuts } from '../../components/ChronicleShortcuts'
 import { RetireTable } from '../../components/RetireTable'
+import { VerifyEmailNotice } from '../../components/VerifyEmailNotice'
 import type { StoredUser } from '../../online/storage'
 import { theme } from '../../theme'
 
@@ -94,6 +95,8 @@ export function TablesScreen({ client, user, tables, loading, error, pack, packs
         <View style={[styles.column, styles.body]}>
           {joining ? <JoinByLink client={client} onOpen={onOpen} onRefresh={onRefresh} startOpen onClose={() => setJoining(false)} /> : null}
 
+          <VerifyEmailNotice client={client} />
+
           {/* Altura fija: en Android la fila horizontal se colapsaba a 0 dentro del scroll vertical (v6). */}
           <View style={styles.filtersBox}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filtersScroll} contentContainerStyle={styles.filters}>
@@ -150,7 +153,7 @@ export function TablesScreen({ client, user, tables, loading, error, pack, packs
                     <View style={styles.cardTop}>
                       <View style={[styles.state, state === 'pausa' && styles.statePausa, state === 'finalizadas' && styles.stateFin]}>
                         <View style={[styles.dot, state === 'pausa' && styles.dotPausa, state === 'finalizadas' && styles.dotFin]} />
-                        <Text style={[styles.stateText, state === 'pausa' && styles.statePausaText, state === 'finalizadas' && styles.stateFinText]}>{stateLabel(state)}</Text>
+                        <Text style={[styles.stateText, state === 'pausa' && styles.statePausaText, state === 'finalizadas' && styles.stateFinText]}>{tableStateLabel(table)}</Text>
                       </View>
                       {wide ? null : <Text style={styles.when}>{relativeTime(table.lastActivityAt)}</Text>}
                     </View>
@@ -176,7 +179,7 @@ export function TablesScreen({ client, user, tables, loading, error, pack, packs
                   {wide ? null : avatars}
                   <Pressable onPress={() => onOpen(table)} style={({ pressed }) => [styles.continue, pressed && styles.pressed]} accessibilityRole="button">
                     <Icon d={ICON.play} size={14} color="#ffffff" />
-                    <Text style={styles.continueText}>{t('tablesPage.continuar')}</Text>
+                    <Text style={styles.continueText}>{neverPlayed(table) ? t('tablesPage.entrar') : t('tablesPage.continuar')}</Text>
                   </Pressable>
                   <Pressable onPress={() => setOptions((v) => (v === table.id ? null : table.id))} style={({ pressed }) => [styles.dots, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={t('mobile.tablesScreen.opcionesDeLaMesa')}>
                     <Icon d={ICON.dots} size={20} color={theme.colors.ink} strokeWidth={3} />

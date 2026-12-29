@@ -114,7 +114,7 @@ export const mobile = {
   newTableScreen: {
     unaHistoriaNuevaPara: 'Una historia nueva para tu grupo',
     laMesaYaExiste: 'La mesa ya existe',
-    invitaATusAmigos: 'Invita a tus amigos ahora o después desde el mando del anfitrión; cuando quieras, entra y abre la sesión.',
+    invitaATusAmigos: 'Invita a tus amigos ahora o después, desde Jugadores; cuando quieras, entra e inicia la partida.',
     crearMesa: 'Crear mesa',
     despuesPodrasProbarEl: 'Después podrás probar el GM e invitar a tus amigos.',
   },

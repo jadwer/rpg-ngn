@@ -1,8 +1,9 @@
 import type { TableState, TurnView } from '@rpg-ngn/api-client'
 import { t } from '@rpg-ngn/i18n'
 import { appendRoll, countdownLine, moreIdeasButton, QUICK_DICE, rollLabel, turnLine, type Countdown, type DiceMode, type TurnProgress } from '@rpg-ngn/ui-logic'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { drafts } from '../online/storage'
 import { theme } from '../theme'
 import { Button } from './Button'
 import { DiceRoller, type RollOutcome } from './dice'
@@ -10,6 +11,9 @@ import { HoldDie } from './HoldDie'
 import { Icon, ICON } from './Icon'
 
 interface Props {
+  /** De quien y de que mesa es el borrador que se guarda en el telefono. */
+  userId: string
+  tableId: string
   turn: TurnView | null
   progress: TurnProgress
   nameOf: (characterId: string) => string
@@ -59,7 +63,7 @@ interface Props {
  * cierre cuando no falta nadie. Mientras el GM narra, solo el aviso. Con el
  * teclado abierto los chips se esconden para que el cuadro y Enviar quepan.
  */
-export function TurnPanel({ turn, progress, nameOf, busy, notice, outOfTurns, hasCharacter, diceMode, countdown, seatsLine, onRespond, onClose, onHold, onTyping, onFocusInput, fortunePending, onFortune, onRoll, onRolled, suggestions, ideas, onMoreIdeas, autoOpen, onComposingChange }: Props) {
+export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notice, outOfTurns, hasCharacter, diceMode, countdown, seatsLine, onRespond, onClose, onHold, onTyping, onFocusInput, fortunePending, onFortune, onRoll, onRolled, suggestions, ideas, onMoreIdeas, autoOpen, onComposingChange }: Props) {
   const [showIdeas, setShowIdeas] = useState(true)
   // "Otras" ideas: las nuevas se enseñan al momento, sin esperar al sondeo.
   const [freshIdeas, setFreshIdeas] = useState<string[] | null>(null)
@@ -96,6 +100,35 @@ export function TurnPanel({ turn, progress, nameOf, busy, notice, outOfTurns, ha
   const [editing, setEditing] = useState(false)
   const [lastSent, setLastSent] = useState<string | null>(null)
   const [heldForEdit, setHeldForEdit] = useState(false)
+  const openTurn = turn?.status === 'open' ? turn.id : null
+  // Solo se guarda lo que la persona cambia, y en el turno en que lo cambia.
+  // Corregir una respuesta ya enviada no deja borrador.
+  const textNow = useRef(text)
+  textNow.current = text
+  const write = (value: string) => {
+    setText(value)
+    if (openTurn !== null && !editing) void drafts.save({ userId, tableId, turnId: openTurn }, value)
+  }
+  // Al entrar, lo que se quedo a medias en este mismo turno. Si ya escribe, no se pisa.
+  const restoredFor = useRef<number | null>(null)
+  useEffect(() => {
+    if (openTurn === null || !progress.canRespond || restoredFor.current === openTurn) return
+    let alive = true
+    void drafts.read({ userId, tableId, turnId: openTurn }).then((draft) => {
+      if (!alive) return
+      restoredFor.current = openTurn
+      if (draft) setText((current) => current || draft)
+    })
+    return () => {
+      alive = false
+    }
+  }, [openTurn, progress.canRespond, userId, tableId])
+  // Ya respondio (aqui o en otro dispositivo): lo escrito no debe pasar al turno siguiente.
+  useEffect(() => {
+    if (!progress.hasResponded || editing) return
+    void drafts.drop()
+    setText('')
+  }, [progress.hasResponded, editing])
   useEffect(() => {
     setEditing(false)
     setLastSent(null)
@@ -145,6 +178,7 @@ export function TurnPanel({ turn, progress, nameOf, busy, notice, outOfTurns, ha
     if (!value || busy) return
     onTyping(false)
     if (await onRespond(value)) {
+      void drafts.drop()
       setText('')
       setLastSent(value)
       if (editing) {
@@ -333,7 +367,7 @@ export function TurnPanel({ turn, progress, nameOf, busy, notice, outOfTurns, ha
             showIdeas ? (
               <View style={styles.ideas}>
                 {shownIdeas.map((idea) => (
-                  <Pressable key={idea} style={({ pressed }) => [styles.idea, pressed && styles.ideaPressed]} disabled={busy} onPress={() => setText(idea)} accessibilityRole="button">
+                  <Pressable key={idea} style={({ pressed }) => [styles.idea, pressed && styles.ideaPressed]} disabled={busy} onPress={() => write(idea)} accessibilityRole="button">
                     <Text style={styles.ideaText}>{idea}</Text>
                   </Pressable>
                 ))}
@@ -359,7 +393,7 @@ export function TurnPanel({ turn, progress, nameOf, busy, notice, outOfTurns, ha
           <TextInput
             value={text}
             onChangeText={(value) => {
-              setText(value)
+              write(value)
               onTyping(value.trim().length > 0)
             }}
             multiline
@@ -383,7 +417,7 @@ export function TurnPanel({ turn, progress, nameOf, busy, notice, outOfTurns, ha
           ) : (
             <View style={styles.dice}>
               {QUICK_DICE.map((die) => (
-                <HoldDie key={die} die={die} disabled={busy} onRolled={(roll) => setText((current) => appendRoll(current, roll))} />
+                <HoldDie key={die} die={die} disabled={busy} onRolled={(roll) => write(appendRoll(textNow.current, roll))} />
               ))}
             </View>
           )}

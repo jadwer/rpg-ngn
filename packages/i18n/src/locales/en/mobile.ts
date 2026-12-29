@@ -116,7 +116,7 @@ export const mobile: Messages<typeof es> = {
   newTableScreen: {
     unaHistoriaNuevaPara: 'A new story for your group',
     laMesaYaExiste: 'The table already exists',
-    invitaATusAmigos: 'Invite your friends now or later from the host controls; whenever you want, join and open the session.',
+    invitaATusAmigos: 'Invite your friends now or later, from Players; whenever you want, come in and start the game.',
     crearMesa: 'Create table',
     despuesPodrasProbarEl: 'Afterward you can test the GM and invite your friends.',
   },
