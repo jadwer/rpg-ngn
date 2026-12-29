@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
-import { clearSessionCookie, csrfOk, DEVICE_NAME, failure, readSessionToken, serverClient, setSessionCookie } from '../../../server/apiProxy'
+import { clearSessionCookie, csrfOk, DEVICE_NAME, failure, messagesFor, readSessionToken, serverClient, setSessionCookie } from '../../../server/apiProxy'
 
 /**
  * POST /auth/session {email, password}: entra por la API en modo token y
@@ -11,17 +11,17 @@ import { clearSessionCookie, csrfOk, DEVICE_NAME, failure, readSessionToken, ser
 export const dynamic = 'force-dynamic'
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  if (!csrfOk(request)) return NextResponse.json({ error: 'Petición rechazada.' }, { status: 403 })
+  if (!csrfOk(request)) return NextResponse.json({ error: messagesFor(request)('apiMessages.peticionRechazada') }, { status: 403 })
 
   let payload: { email?: unknown; password?: unknown }
   try {
     payload = (await request.json()) as typeof payload
   } catch {
-    return NextResponse.json({ error: 'Cuerpo inválido.' }, { status: 400 })
+    return NextResponse.json({ error: messagesFor(request)('apiMessages.datosInvalidos') }, { status: 400 })
   }
   const email = typeof payload.email === 'string' ? payload.email.trim() : ''
   const password = typeof payload.password === 'string' ? payload.password : ''
-  if (!email || !password) return NextResponse.json({ error: 'Correo y contraseña son obligatorios.' }, { status: 422 })
+  if (!email || !password) return NextResponse.json({ error: messagesFor(request)('apiMessages.faltanCorreoYClave') }, { status: 422 })
 
   const api = serverClient(request)
   try {
@@ -30,12 +30,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     setSessionCookie(response, request, result.token, result.expiresAt)
     return response
   } catch (caught) {
-    return failure(caught)
+    return failure(request, caught)
   }
 }
 
 export async function DELETE(request: NextRequest): Promise<NextResponse> {
-  if (!csrfOk(request)) return NextResponse.json({ error: 'Petición rechazada.' }, { status: 403 })
+  if (!csrfOk(request)) return NextResponse.json({ error: messagesFor(request)('apiMessages.peticionRechazada') }, { status: 403 })
   const token = readSessionToken(request)
   if (token) {
     const api = serverClient(request, token)

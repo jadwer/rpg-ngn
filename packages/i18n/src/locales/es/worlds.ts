@@ -50,4 +50,6 @@ export const worlds = {
     achieved: 'Logrado',
     progress: '{{progress}} de {{goal}}',
   },
+  oficial: 'Oficial',
+  deLaComunidad: 'Comunidad · por {{author}}',
 }

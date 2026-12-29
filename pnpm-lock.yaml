@@ -248,6 +248,9 @@ importers:
       '@rpg-ngn/engine-contract':
         specifier: workspace:*
         version: link:../engine-contract
+      '@rpg-ngn/i18n':
+        specifier: workspace:*
+        version: link:../i18n
     devDependencies:
       '@types/node':
         specifier: ^22.19.0

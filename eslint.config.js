@@ -1,6 +1,6 @@
 import js from '@eslint/js'
 import tseslint from 'typescript-eslint'
-import visibleText from './eslint.visible-text.js'
+import { visibleSentence, visibleText } from './eslint.visible-text.js'
 
 /**
  * Regla de dependencias del ADR (docs/11, D8): ningun package bajo packages/
@@ -13,6 +13,8 @@ const platformImports = [
   { group: ['react', 'react/*', 'react-dom', 'react-dom/*', 'react-native', 'react-native/*'], message: 'packages/* no importa React.' },
   { group: ['next', 'next/*', 'expo', 'expo-*', 'expo/*'], message: 'packages/* no importa Next ni Expo.' },
 ]
+
+const rpg = { rules: { 'visible-text': visibleText, 'visible-sentence': visibleSentence } }
 
 export default tseslint.config(
   {
@@ -28,10 +30,19 @@ export default tseslint.config(
     },
   },
   {
+    // Los tres archivos con metadatos para buscadores y el manifiesto son estaticos: Next los arma sin saber quien mira.
+    files: ['apps/web/src/**/*.{ts,tsx}', 'packages/{api-client,ui-logic}/src/**/*.ts'],
+    ignores: ['**/*.test.ts', 'apps/web/src/generated/**', 'apps/web/src/app/{terminos,privacidad}/**', 'apps/web/src/app/{layout,guia/page}.tsx', 'apps/web/src/app/manifest.ts'],
+    plugins: { rpg },
+    rules: {
+      'rpg/visible-sentence': ['error', { allow: ['Ad Astra Mentis', 'Bearer …', 'Anthropic (Claude)'] }],
+    },
+  },
+  {
     // Los textos legales van solo en español: esa es la version que obliga.
     files: ['apps/web/src/**/*.tsx'],
     ignores: ['apps/web/src/app/terminos/**', 'apps/web/src/app/privacidad/**'],
-    plugins: { rpg: { rules: { 'visible-text': visibleText } } },
+    plugins: { rpg },
     rules: {
       'rpg/visible-text': ['error', { allow: ['Ad Astra Mentis', 'Worlds born from imagination', 'Docs', 'GitHub'] }],
     },

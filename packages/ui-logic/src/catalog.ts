@@ -26,7 +26,7 @@ export interface CardView {
 }
 
 export function cardView(world: Pick<CatalogWorldCard, 'state' | 'origin' | 'catalog' | 'price' | 'path' | 'name'> & { source?: string | null }): CardView {
-  const byline = world.origin === 'oficial' ? 'Oficial' : `Comunidad · por ${world.catalog.author}`
+  const byline = world.origin === 'oficial' ? t('worlds.oficial') : t('worlds.deLaComunidad', { author: world.catalog.author })
   const base = { byline, badge: null, progress: null, hint: null } as const
   switch (world.state as WorldState) {
     case 'gratis':

@@ -322,6 +322,14 @@ describe('red y errores', () => {
     expect(((await web.profile().catch((e: unknown) => e)) as Error).message).toBe('No hay conexión. Revisa tu internet y vuelve a intentarlo.')
   })
 
+  it('sus propios avisos salen en el idioma elegido', async () => {
+    const down = createApiClient({ baseUrl: '', tokenProvider: () => null, locale: () => 'en', fetch: () => Promise.reject(new Error('down')) })
+    expect(((await down.profile().catch((e: unknown) => e)) as Error).message).toBe('No connection. Check your internet and try again.')
+    expect(describeError(401, null, 'en').message).toBe('Your session expired. Sign in again.')
+    expect(describeError(422, { errors: { text: ['validation.required'] } }, 'en').message).toBe('Check the text field.')
+    expect(describeError(403, { message: 'No eres miembro de esta mesa.' }, 'en').message).toBe('No eres miembro de esta mesa.')
+  })
+
   it('describeError cubre las tres formas de la API', () => {
     expect(describeError(403, { message: 'No eres miembro de esta mesa.' }).message).toBe('No eres miembro de esta mesa.')
     expect(describeError(422, { message: 'validation.required', errors: { text: ['validation.required'] } }).message).toBe('Revisa el campo text.')

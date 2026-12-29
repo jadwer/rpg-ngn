@@ -1,3 +1,4 @@
+import { pickLanguage, tFor } from '@rpg-ngn/i18n'
 import { ApiError, createApiClient, type ApiClient } from '@rpg-ngn/api-client'
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
@@ -62,6 +63,11 @@ export function visitorHeaders(request: NextRequest): Record<string, string> {
   return secret.length >= 32 && isIP(ip) !== 0 ? { 'x-atomo-store-key': secret, 'x-atomo-visitor-ip': ip } : {}
 }
 
+/** Los avisos propios de la web, en el idioma de quien pide (nunca el global: aqui se atiende a muchos a la vez). */
+export function messagesFor(request: NextRequest) {
+  return tFor(pickLanguage([request.headers.get('x-locale'), request.headers.get('accept-language')]))
+}
+
 /** El cliente de la API para `/auth/*`, con el idioma y la IP de quien pide. */
 export function serverClient(request: NextRequest, token: string | null = null): ApiClient {
   const visitor = visitorHeaders(request)
@@ -106,7 +112,9 @@ export async function forwardToApi(request: NextRequest, path: string): Promise<
   try {
     upstream = await fetch(url, { method: request.method, headers, body: body && body.byteLength > 0 ? body : null, redirect: 'manual', cache: 'no-store' })
   } catch (error) {
-    return NextResponse.json({ error: `No hay conexión con la API (${apiTarget()}): ${(error as Error).message}` }, { status: 502 })
+    // La direccion interna y la causa van al registro del servidor, no a la pantalla.
+    console.error(`sin conexion con la API (${apiTarget()}): ${(error as Error).message}`)
+    return NextResponse.json({ error: messagesFor(request)('apiMessages.servidorSinRespuesta') }, { status: 502 })
   }
 
   const type = upstream.headers.get('content-type')
@@ -126,11 +134,11 @@ export async function forwardToApi(request: NextRequest, path: string): Promise<
 }
 
 /** Un fallo de la API, contestado igual desde la web. Aqui y no en una ruta: Next solo admite metodos HTTP en `route.ts`. */
-export function failure(caught: unknown): NextResponse {
+export function failure(request: NextRequest, caught: unknown): NextResponse {
   if (caught instanceof ApiError) {
     const status = caught.status > 0 ? caught.status : 502
     const body = caught.body && typeof caught.body === 'object' ? (caught.body as Record<string, unknown>) : {}
     return NextResponse.json({ ...body, error: caught.message }, { status })
   }
-  return NextResponse.json({ error: caught instanceof Error ? caught.message : 'Error desconocido.' }, { status: 500 })
+  return NextResponse.json({ error: caught instanceof Error ? caught.message : messagesFor(request)('apiMessages.desconocido') }, { status: 500 })
 }

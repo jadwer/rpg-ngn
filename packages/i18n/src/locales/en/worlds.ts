@@ -52,4 +52,6 @@ export const worlds: Messages<typeof es> = {
     achieved: 'Achieved',
     progress: '{{progress}} of {{goal}}',
   },
+  oficial: 'Official',
+  deLaComunidad: 'Community · by {{author}}',
 }

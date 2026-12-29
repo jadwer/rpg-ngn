@@ -1,6 +1,7 @@
 import { ApiError } from './errors.js'
-import type { HttpResult, RequestOptions } from './http.js'
-import { query } from './http.js'
+import { tFor, type MessageKey } from '@rpg-ngn/i18n'
+import type { HttpOptions, HttpResult, RequestOptions } from './http.js'
+import { messagesIn, query } from './http.js'
 import type { AuthUser, LoginResult } from './types.js'
 
 /**
@@ -121,7 +122,8 @@ interface RawUser {
   email: string
 }
 
-export function accountApi(request: Request): AccountApi {
+export function accountApi(request: Request, locale?: HttpOptions['locale']): AccountApi {
+  const t = (key: MessageKey) => tFor(messagesIn(locale))(key)
   return {
     async register(input, deviceName) {
       const { data } = await request<{ message?: string; token?: string; expires_at?: string | null; email_verified?: boolean; user?: RawUser }>('/api/auth/register', {
@@ -132,7 +134,7 @@ export function accountApi(request: Request): AccountApi {
       if (data.token && data.user) {
         return { kind: 'token', token: data.token, expiresAt: data.expires_at ?? null, user: userFrom(data.user) }
       }
-      return { kind: 'verify', message: data.message ?? 'Cuenta creada. Verifica tu correo para continuar.' }
+      return { kind: 'verify', message: data.message ?? t('apiMessages.cuentaCreada') }
     },
 
     async updateProfile(input) {
@@ -151,7 +153,7 @@ export function accountApi(request: Request): AccountApi {
 
     async forgotPassword(email) {
       const { data } = await request<{ message?: string }>('/api/auth/forgot-password', { method: 'POST', anonymous: true, body: { email: email.trim() } })
-      return data?.message ?? 'Si el correo tiene cuenta, recibirá un enlace para cambiar la contraseña.'
+      return data?.message ?? t('apiMessages.enlaceSiHayCuenta')
     },
 
     async resetPassword(input) {
@@ -160,7 +162,7 @@ export function accountApi(request: Request): AccountApi {
         anonymous: true,
         body: { token: input.token, email: input.email.trim(), password: input.password, password_confirmation: input.passwordConfirmation },
       })
-      return data?.message ?? 'Contraseña cambiada. Ya puedes entrar.'
+      return data?.message ?? t('apiMessages.claveCambiada')
     },
 
     async needsConfirmedEmail() {
@@ -174,13 +176,13 @@ export function accountApi(request: Request): AccountApi {
 
     async resendVerification() {
       const { data } = await request<{ message?: string }>('/api/auth/email/verification-notification', { method: 'POST' })
-      return data?.message ?? 'Te enviamos el enlace otra vez.'
+      return data?.message ?? t('apiMessages.enlaceReenviado')
     },
 
     async verifyEmail(link) {
       const path = `/api/auth/email/verify/${encodeURIComponent(link.id)}/${encodeURIComponent(link.hash)}?expires=${encodeURIComponent(link.expires)}&signature=${encodeURIComponent(link.signature)}`
       const { data } = await request<{ message?: string }>(path, { anonymous: true })
-      return data?.message ?? 'Correo confirmado.'
+      return data?.message ?? t('apiMessages.correoConfirmado')
     },
 
     async pushConfig() {
@@ -203,7 +205,7 @@ export function accountApi(request: Request): AccountApi {
 
     async deleteAccount(password) {
       const { data } = await request<{ meta?: { message?: string } }>('/api/v1/profile', { method: 'DELETE', body: { password } })
-      return data?.meta?.message ?? 'Cuenta borrada.'
+      return data?.meta?.message ?? t('apiMessages.cuentaBorrada')
     },
 
     async supportTickets() {

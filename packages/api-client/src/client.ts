@@ -165,7 +165,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   }
 
   return {
-    ...accountApi(request),
+    ...accountApi(request, options.locale),
     ...settingsApi(request),
     baseUrl: options.baseUrl,
 

@@ -43,7 +43,7 @@ function* shown(node) {
   }
 }
 
-export default {
+export const visibleText = {
   meta: {
     type: 'problem',
     schema: [{ type: 'object', properties: { allow: { type: 'array', items: { type: 'string' } } }, additionalProperties: false }],
@@ -68,6 +68,32 @@ export default {
         if (node.value.type === 'Literal') check(node.value, String(node.value.value))
         else if (node.value.type === 'JSXExpressionContainer') expression(node.value.expression)
       },
+    }
+  },
+}
+
+/** Frase: empieza en mayuscula y tiene al menos dos palabras. */
+const SENTENCE = /^[¿¡]?\p{Lu}\p{L}+ \S/u
+
+/**
+ * Las frases escritas en el codigo que no son JSX: el texto de respaldo de un
+ * error, la respuesta de una ruta, un `setError('...')`. Lo que se lanza con
+ * `throw new Error('...')` es para quien programa y no cuenta.
+ */
+export const visibleSentence = {
+  meta: visibleText.meta,
+  create(context) {
+    const allow = new Set(context.options[0]?.allow ?? [])
+    const check = (node, text) => {
+      const thrown = node.parent.type === 'NewExpression' && node.parent.callee.name === 'Error'
+      const key = node.parent.type === 'JSXAttribute' || node.parent.type === 'JSXExpressionContainer'
+      if (!thrown && !key && SENTENCE.test(text) && !allow.has(text)) context.report({ node, messageId: 'loose', data: { text: text.slice(0, 80) } })
+    }
+    return {
+      Literal: (node) => {
+        if (typeof node.value === 'string') check(node, node.value)
+      },
+      TemplateLiteral: (node) => check(node, node.quasis.map((q) => q.value.cooked).join('…')),
     }
   },
 }

@@ -1,3 +1,5 @@
+import { tFor, type Language } from '@rpg-ngn/i18n'
+
 /**
  * Errores tipados del cliente. La app decide por `status`: 401 vuelve al
  * login, 403 avisa que no es miembro, 409 refresca el estado (el turno cambio
@@ -57,13 +59,13 @@ interface ErrorShape {
  * (cuyo `message` a veces es la clave `validation.required`, inutil para
  * el usuario) o `{errors: [{title, detail}]}` de JSON:API.
  */
-export function describeError(status: number, body: unknown): { message: string; errors: ValidationErrors | null } {
+export function describeError(status: number, body: unknown, lang: Language = 'es'): { message: string; errors: ValidationErrors | null } {
   const shape = (body && typeof body === 'object' ? body : {}) as ErrorShape
 
   if (Array.isArray(shape.errors)) {
     const first = shape.errors[0] as { detail?: unknown; title?: unknown } | undefined
     const detail = typeof first?.detail === 'string' && first.detail ? first.detail : typeof first?.title === 'string' ? first.title : null
-    return { message: detail ?? defaultMessage(status), errors: null }
+    return { message: detail ?? defaultMessage(status, lang), errors: null }
   }
 
   const errors = isValidationErrors(shape.errors) ? shape.errors : null
@@ -76,30 +78,31 @@ export function describeError(status: number, body: unknown): { message: string;
   if (firstError) return { message: firstError, errors }
   if (errors) {
     const field = Object.keys(errors)[0]
-    return { message: field ? `Revisa el campo ${field}.` : defaultMessage(status), errors }
+    return { message: field ? tFor(lang)('apiMessages.revisaElCampo', { field }) : defaultMessage(status, lang), errors }
   }
-  return { message: defaultMessage(status), errors }
+  return { message: defaultMessage(status, lang), errors }
 }
 
 function isValidationErrors(value: unknown): value is ValidationErrors {
   return !!value && typeof value === 'object' && !Array.isArray(value) && Object.values(value as object).every((v) => Array.isArray(v))
 }
 
-export function defaultMessage(status: number): string {
+export function defaultMessage(status: number, lang: Language = 'es'): string {
+  const t = tFor(lang)
   switch (status) {
     case 401:
-      return 'La sesion caduco. Vuelve a entrar.'
+      return t('apiMessages.sesionCaduco')
     case 403:
-      return 'No tienes permiso para esto.'
+      return t('apiMessages.sinPermiso')
     case 404:
-      return 'No existe.'
+      return t('apiMessages.noExiste')
     case 409:
-      return 'El estado cambio por debajo. Vuelve a intentar.'
+      return t('apiMessages.cambioPorDebajo')
     case 422:
-      return 'Datos invalidos.'
+      return t('apiMessages.datosInvalidos')
     case 429:
-      return 'Demasiadas peticiones. Espera un momento.'
+      return t('apiMessages.demasiadas')
     default:
-      return status >= 500 ? `Error del servidor (${status}).` : `Error ${status}.`
+      return status >= 500 ? t('apiMessages.errorDelServidor', { status }) : t('apiMessages.errorConCodigo', { status })
   }
 }

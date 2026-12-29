@@ -26,7 +26,8 @@
   },
   "dependencies": {
     "@rpg-ngn/core": "workspace:*",
-    "@rpg-ngn/engine-contract": "workspace:*"
+    "@rpg-ngn/engine-contract": "workspace:*",
+    "@rpg-ngn/i18n": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.19.0",

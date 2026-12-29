@@ -1,3 +1,4 @@
+import { normalizeLanguage, tFor, type Language } from '@rpg-ngn/i18n'
 import { ApiError, describeError, NetworkError } from './errors.js'
 
 /**
@@ -55,6 +56,11 @@ export function normalizeBaseUrl(url: string): string {
   return url.trim().replace(/\/+$/, '')
 }
 
+/** El idioma de los avisos propios: el que eligio la persona, o español. */
+export function messagesIn(locale: HttpOptions['locale']): Language {
+  return normalizeLanguage(locale?.()) ?? 'es'
+}
+
 export function createHttp(options: HttpOptions) {
   const baseUrl = normalizeBaseUrl(options.baseUrl)
   const fetchImpl: FetchLike | undefined = options.fetch ?? (globalThis.fetch as unknown as FetchLike | undefined)
@@ -79,13 +85,14 @@ export function createHttp(options: HttpOptions) {
         ...(init.form ? { body: init.form } : init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
       })
     } catch (cause) {
-      throw new NetworkError(baseUrl ? `No hay conexión con ${baseUrl}.` : 'No hay conexión. Revisa tu internet y vuelve a intentarlo.', cause)
+      const t = tFor(messagesIn(options.locale))
+      throw new NetworkError(baseUrl ? t('apiMessages.sinConexionCon', { url: baseUrl }) : t('apiMessages.sinConexion'), cause)
     }
 
     const text = await response.text()
     const data = parseJson(text)
     if (!response.ok) {
-      const { message, errors } = describeError(response.status, data)
+      const { message, errors } = describeError(response.status, data, messagesIn(options.locale))
       throw new ApiError(response.status, message, { errors, body: data })
     }
     return { status: response.status, data: data as T }

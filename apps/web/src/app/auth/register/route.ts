@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
-import { csrfOk, DEVICE_NAME, failure, serverClient, setSessionCookie } from '../../../server/apiProxy'
+import { csrfOk, DEVICE_NAME, failure, messagesFor, serverClient, setSessionCookie } from '../../../server/apiProxy'
 
 /**
  * POST /auth/register {name, email, password, passwordConfirmation, ageConfirmed}: crea
@@ -12,13 +12,13 @@ import { csrfOk, DEVICE_NAME, failure, serverClient, setSessionCookie } from '..
 export const dynamic = 'force-dynamic'
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  if (!csrfOk(request)) return NextResponse.json({ error: 'Petición rechazada.' }, { status: 403 })
+  if (!csrfOk(request)) return NextResponse.json({ error: messagesFor(request)('apiMessages.peticionRechazada') }, { status: 403 })
 
   let payload: Record<string, unknown>
   try {
     payload = (await request.json()) as Record<string, unknown>
   } catch {
-    return NextResponse.json({ error: 'Cuerpo inválido.' }, { status: 400 })
+    return NextResponse.json({ error: messagesFor(request)('apiMessages.datosInvalidos') }, { status: 400 })
   }
   const text = (key: string) => (typeof payload[key] === 'string' ? (payload[key] as string) : '')
 
@@ -30,6 +30,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     setSessionCookie(response, request, result.token, result.expiresAt)
     return response
   } catch (caught) {
-    return failure(caught)
+    return failure(request, caught)
   }
 }

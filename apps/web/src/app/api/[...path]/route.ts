@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
-import { csrfOk, forwardToApi } from '../../../server/apiProxy'
+import { csrfOk, forwardToApi, messagesFor } from '../../../server/apiProxy'
 
 /**
  * `/api/*` de la web reenvia a la API con el token de la cookie httpOnly
@@ -14,7 +14,7 @@ type Context = { params: Promise<{ path: string[] }> }
 
 async function handle(request: NextRequest, context: Context): Promise<NextResponse> {
   if (!csrfOk(request)) {
-    return NextResponse.json({ error: 'Petición rechazada: falta la cabecera de la web.' }, { status: 403 })
+    return NextResponse.json({ error: messagesFor(request)('apiMessages.peticionRechazada') }, { status: 403 })
   }
   const { path } = await context.params
   return forwardToApi(request, `/api/${path.map(encodeURIComponent).join('/')}`)
