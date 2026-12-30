@@ -48,6 +48,31 @@ describe('borrador de la respuesta', () => {
     expect(store.state.value).toBeNull()
   })
 
+  it('si el turno cambia a media frase, lo escrito queda guardado con el turno nuevo', async () => {
+    const drafts = createDrafts(memory())
+    await drafts.save(place, 'Abro la pue')
+    const next = { ...place, turnId: 4 }
+    expect(await drafts.open(next, () => 'Abro la pue')).toBe('Abro la pue')
+    expect(await drafts.read(next)).toBe('Abro la pue')
+  })
+
+  it('al abrir la mesa con el cuadro vacio vuelve el borrador de ese turno, y uno viejo no', async () => {
+    const drafts = createDrafts(memory())
+    await drafts.save(place, 'Abro la puerta')
+    expect(await drafts.open(place, () => '')).toBe('Abro la puerta')
+    expect(await drafts.open({ ...place, turnId: 4 }, () => '')).toBe('')
+  })
+
+  it('al volver a entrar se conserva lo propio y se borra lo de otra cuenta', async () => {
+    const store = memory()
+    const drafts = createDrafts(store)
+    await drafts.save(place, 'Abro la puerta')
+    await drafts.dropOthers('1')
+    expect(await drafts.read(place)).toBe('Abro la puerta')
+    await drafts.dropOthers('2')
+    expect(store.state.value).toBeNull()
+  })
+
   it('vaciar el cuadro lo borra, y un almacen roto no rompe', async () => {
     const store = memory()
     const drafts = createDrafts(store)

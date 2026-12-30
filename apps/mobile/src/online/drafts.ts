@@ -33,7 +33,7 @@ export function createDrafts(store: DraftStore) {
     return running
   }
 
-  return {
+  const drafts = {
     save: (place: DraftPlace, text: string) => put(text.trim() === '' ? null : JSON.stringify({ ...place, text })),
     /** Lo escrito para ese turno de esa mesa; vacio si no hay o es de otra cuenta, mesa o turno. */
     async read(place: DraftPlace): Promise<string> {
@@ -46,6 +46,36 @@ export function createDrafts(store: DraftStore) {
         return ''
       }
     },
+    /**
+     * Al abrirse un turno: que texto va en el cuadro. Si ya hay algo escrito
+     * (el turno cambio a media frase), manda eso y se guarda con el turno nuevo.
+     */
+    async open(place: DraftPlace, onScreen: () => string): Promise<string> {
+      const draft = await drafts.read(place)
+      const now = onScreen()
+      if (now.trim() === '') return draft
+      if (now !== draft) void drafts.save(place, now)
+      return now
+    },
     drop: () => put(null),
+    /** Al entrar: lo que dejo otra cuenta en este telefono se borra; lo propio espera a su mesa. */
+    async dropOthers(userId: string): Promise<void> {
+      await running
+      try {
+        const raw = await store.read()
+        if (raw !== null && ownerOf(raw) !== userId) await put(null)
+      } catch {
+        // Sin almacen no hay nada que borrar.
+      }
+    },
+  }
+  return drafts
+}
+
+function ownerOf(raw: string): unknown {
+  try {
+    return (JSON.parse(raw) as { userId?: unknown } | null)?.userId
+  } catch {
+    return undefined
   }
 }

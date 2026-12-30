@@ -107,14 +107,15 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
   textNow.current = text
   const write = (value: string) => {
     setText(value)
+    textNow.current = value
     if (openTurn !== null && !editing) void drafts.save({ userId, tableId, turnId: openTurn }, value)
   }
-  // Al entrar, lo que se quedo a medias en este mismo turno. Si ya escribe, no se pisa.
+  // Al entrar, lo que se quedo a medias en este mismo turno. Si ya escribe, no se pisa: pasa a ser el borrador de este turno.
   const restoredFor = useRef<number | null>(null)
   useEffect(() => {
     if (openTurn === null || !progress.canRespond || restoredFor.current === openTurn) return
     let alive = true
-    void drafts.read({ userId, tableId, turnId: openTurn }).then((draft) => {
+    void drafts.open({ userId, tableId, turnId: openTurn }, () => (alive ? textNow.current : '')).then((draft) => {
       if (!alive) return
       restoredFor.current = openTurn
       if (draft) setText((current) => current || draft)

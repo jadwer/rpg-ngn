@@ -138,7 +138,8 @@ export function OnlineRoot({ pack, onExit, initialTab = 'mesas' }: Props) {
   /** Entrar con un token recien emitido (login o registro): se recuerda y se pasa a las mesas. */
   const enter = async (client: ApiClient, url: string, token: string, user: StoredUser) => {
     tokenRef.current = token
-    await Promise.all([storage.setServerUrl(normalizeBaseUrl(url)), storage.setToken(token), storage.setUser(user)])
+    // Si la sesion caduco, el borrador propio se conserva para quien vuelve a entrar; el de otra cuenta, no.
+    await Promise.all([storage.setServerUrl(normalizeBaseUrl(url)), storage.setToken(token), storage.setUser(user), drafts.dropOthers(user.id)])
     setServerUrl(normalizeBaseUrl(url))
     setSession({ client, user })
     setStage(landing)
@@ -352,7 +353,10 @@ export function OnlineRoot({ pack, onExit, initialTab = 'mesas' }: Props) {
           onUnauthorized={() => unauthorized()}
           // La cuenta ya no existe: limpiar la sesion local sin llamar a la API,
           // que respondera 401 a partir de ahora.
-          onDeleted={() => unauthorized(t('mobile.onlineRoot.tuCuentaSeBorro'))}
+          onDeleted={() => {
+            void drafts.drop()
+            unauthorized(t('mobile.onlineRoot.tuCuentaSeBorro'))
+          }}
           onLogout={() => void logout()}
         />
       )
