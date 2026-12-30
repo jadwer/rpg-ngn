@@ -8,6 +8,7 @@ import { CreditsPanel } from '../../components/CreditsPanel'
 import { DeleteAccount } from '../../components/DeleteAccount'
 import { OwnKeys } from '../../components/OwnKeys'
 import { ReportProblem } from '../../components/ReportProblem'
+import { PurchaseHistory } from '../../components/PurchaseHistory'
 import { PushToggle } from '../../components/PushToggle'
 import { RequireSession } from '../../components/RequireSession'
 import { VerifyEmailNotice } from '../../components/VerifyEmailNotice'
@@ -31,7 +32,7 @@ export default function ProfilePage() {
 
 /**
  * Mi cuenta: quien soy (nombre, correo, contraseña), mi dinero (creditos y
- * clave propia) y borrar la cuenta. La voz de lectura va en /ajustes, que es
+ * compras, clave propia) y borrar la cuenta. La voz de lectura va en /ajustes, que es
  * del navegador y no de la cuenta (docs/18, D-UX-7). Cambiar el correo lo
  * deja sin verificar.
  */
@@ -47,6 +48,8 @@ function Profile({ client, user, unauthorized, logout }: { client: ApiClient; us
   const [confirmation, setConfirmation] = useState('')
   const [passBusy, setPassBusy] = useState(false)
   const [passNotice, setPassNotice] = useState<{ ok: boolean; text: string } | null>(null)
+  // Cada compra nueva vuelve a pedir el historial.
+  const [bought, setBought] = useState(0)
   const [reporting, setReporting] = useState(false)
 
   const fail = (caught: unknown, set: (n: { ok: boolean; text: string }) => void) => {
@@ -156,7 +159,9 @@ function Profile({ client, user, unauthorized, logout }: { client: ApiClient; us
         </div>
       </form>
 
-      <CreditsPanel client={client} unauthorized={unauthorized} />
+      <CreditsPanel client={client} unauthorized={unauthorized} onPurchase={() => setBought((n) => n + 1)} />
+
+      <PurchaseHistory client={client} refresh={bought} unauthorized={unauthorized} />
 
       <PushToggle client={client} onUnauthorized={() => unauthorized()} />
 

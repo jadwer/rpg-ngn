@@ -319,6 +319,29 @@ export interface AwaitingPurchase {
   paidAt: string | null
 }
 
+/** Un intento de pago que el banco no dejo pasar. `reason` y `fix` llegan ya en el idioma de la cuenta; null si no se guardo el motivo. */
+export interface PurchaseAttempt {
+  at: string | null
+  reason: string | null
+  fix: string | null
+  card: string | null
+}
+
+/** Una compra propia, como sale en Mi cuenta. Los importes van en centavos; null si los cobra Google. */
+export interface Purchase {
+  id: number
+  code: string
+  name: string
+  status: 'delivered' | 'on-its-way' | 'attended' | 'refunded' | 'part-refunded' | 'disputed' | 'reversed' | 'failed'
+  amount: number | null
+  currency: string
+  at: string | null
+  card: string | null
+  until: string | null
+  refunded: number | null
+  attempts: PurchaseAttempt[]
+}
+
 export interface SettingsApi {
   listGmPresets(): Promise<{ presets: GmPreset[]; defaultPreset: string }>
   /** Los packs instalados en el servidor. Sustituye a la lista escrita a mano en cada cliente. */
@@ -369,6 +392,8 @@ export interface SettingsApi {
   buyCredits(packId: string): Promise<CreditPurchase>
   /** Las compras propias cobradas y sin entregar; 404 si la API es anterior a esto. */
   awaitingPurchases(): Promise<AwaitingPurchase[]>
+  /** Las compras propias, de la mas reciente a la mas vieja; `next` va en `before` para las siguientes. 404 si la API es anterior a esto. */
+  listPurchases(before?: number): Promise<{ purchases: Purchase[]; next: number | null }>
   /** Si un pago propio ya se entrego; 404 si la API es anterior a esto. */
   purchaseDelivered(transactionId: number): Promise<boolean>
   /** Las claves propias del usuario: cuales hay, sin la credencial. */
@@ -538,6 +563,11 @@ export function settingsApi(request: Request): SettingsApi {
     async awaitingPurchases() {
       const { data } = await request<{ data: AwaitingPurchase[] }>('/api/v1/purchases/awaiting')
       return data.data
+    },
+
+    async listPurchases(before) {
+      const { data } = await request<{ data: Purchase[]; meta: { next: number | null } }>(`/api/v1/purchases${before === undefined ? '' : `?before=${before}`}`)
+      return { purchases: data.data, next: data.meta.next }
     },
 
     async purchaseDelivered(transactionId) {

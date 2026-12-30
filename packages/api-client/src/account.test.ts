@@ -181,4 +181,13 @@ describe('compras por entregar', () => {
     expect((await api.awaitingPurchases())[0]?.item).toBe('turnos-60')
     expect(await api.purchaseDelivered(7)).toBe(false)
   })
+
+  it('el historial va por paginas', async () => {
+    const { api } = client({
+      'GET /api/v1/purchases': { body: { data: [{ id: 9, code: 'AAM-00009' }], meta: { next: 9 } } },
+      'GET /api/v1/purchases?before=9': { body: { data: [], meta: { next: null } } },
+    })
+    expect(await api.listPurchases()).toMatchObject({ purchases: [{ code: 'AAM-00009' }], next: 9 })
+    expect(await api.listPurchases(9)).toEqual({ purchases: [], next: null })
+  })
 })

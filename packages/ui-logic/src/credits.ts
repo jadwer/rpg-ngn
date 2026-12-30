@@ -10,7 +10,7 @@ import type { CreditBalance, CreditPack } from '@rpg-ngn/api-client'
  */
 
 /** Precio con su moneda, desde la unidad menor que manda la API. */
-function money(amountMinor: number, currency: string): string {
+export function money(amountMinor: number, currency: string): string {
   const amount = amountMinor / 100
   const entero = Number.isInteger(amount)
   const sign = currency === 'usd' || currency === 'mxn' ? '$' : ''

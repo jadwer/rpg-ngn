@@ -28,3 +28,48 @@
 .compra-en-camino .btn {
   margin-right: 8px;
 }
+
+/* Tus compras, en Mi cuenta. */
+.compras ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.compras > ul > li {
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+.compras > ul p {
+  margin: 4px 0 0;
+  color: var(--ink-dim);
+  overflow-wrap: anywhere;
+}
+.compra-cabeza,
+.compra-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.compra-estado {
+  color: var(--ink-dim);
+}
+.compra-estado.ok {
+  color: var(--gold-bright);
+}
+.compra-estado.warn {
+  color: #f0b36a;
+}
+.compra-intentos {
+  margin-top: 8px;
+  padding-left: 12px;
+  border-left: 2px solid var(--border);
+}
+.compra-intentos li {
+  color: var(--ink-dim);
+}
+.compra-pie {
+  align-items: center;
+  margin-top: 8px;
+}

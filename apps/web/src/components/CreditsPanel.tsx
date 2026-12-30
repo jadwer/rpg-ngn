@@ -18,7 +18,7 @@ import { ReportProblem } from './ReportProblem'
  * confirma el cobro. Esta pantalla solo arranca el pago y despues vuelve a
  * preguntar el saldo, que puede tardar un instante en reflejarse.
  */
-export function CreditsPanel({ client, unauthorized }: { client: ApiClient; unauthorized: (notice?: string) => void }) {
+export function CreditsPanel({ client, unauthorized, onPurchase }: { client: ApiClient; unauthorized: (notice?: string) => void; onPurchase?: () => void }) {
   const [packs, setPacks] = useState<CreditPack[]>([])
   const [balance, setBalance] = useState<CreditBalance | null>(null)
   const [ownKey, setOwnKey] = useState(false)
@@ -91,11 +91,13 @@ export function CreditsPanel({ client, unauthorized }: { client: ApiClient; unau
     } else {
       setJustPaid({ id, late: true })
     }
+    onPurchase?.()
     await load()
   }
 
   const deliveredLate = () => {
     setJustPaid(null)
+    onPurchase?.()
     void load()
   }
 

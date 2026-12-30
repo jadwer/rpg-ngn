@@ -1,0 +1,26 @@
+/** Mis compras, en Mi cuenta (web y app). */
+export const purchases = {
+  titulo: 'Tus compras',
+  cargando: 'Cargando tus compras…',
+  vacio: 'Aún no has comprado nada. Cuando lo hagas, aquí verás tu código de compra y cómo va.',
+  noCargo: 'No se pudieron cargar tus compras.',
+  reintentar: 'Volver a cargar',
+  verMas: 'Ver compras anteriores',
+  codigo: 'Código {{code}}',
+  valeHasta: 'Vale hasta el {{date}}',
+  devuelto: 'Devuelto: {{refunded}} de {{paid}}',
+  intentos: 'Intentos que no pasaron',
+  sinMotivo: 'El cobro no pasó',
+  pedirAyuda: 'Pedir ayuda',
+  pedirAyudaCon: 'Pedir ayuda con la compra {{code}}',
+  estado: {
+    delivered: 'En tu cuenta',
+    onItsWay: 'Pagada, falta entregarla',
+    attended: 'Resuelta por soporte',
+    refunded: 'Reembolsada',
+    partRefunded: 'Reembolsada en parte',
+    disputed: 'En disputa con tu banco',
+    reversed: 'Tu banco la revirtió',
+    failed: 'El pago no pasó',
+  },
+}
