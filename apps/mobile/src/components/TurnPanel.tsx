@@ -131,6 +131,11 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
     setText('')
   }, [progress.hasResponded, editing])
   useEffect(() => {
+    // Lo que se corregia era del turno que cerro: no pasa al nuevo ni queda como su borrador.
+    if (editing) {
+      textNow.current = ''
+      setText('')
+    }
     setEditing(false)
     setLastSent(null)
     setHeldForEdit(false)

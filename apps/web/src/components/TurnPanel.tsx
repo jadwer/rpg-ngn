@@ -138,6 +138,8 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
     setText('')
   }, [progress.hasResponded, editing, userId, tableId])
   useEffect(() => {
+    // Lo que se corregia era del turno que cerro: no pasa al nuevo.
+    if (editing) setText('')
     setEditing(false)
     setLastSent(null)
     setHeldForEdit(false)
