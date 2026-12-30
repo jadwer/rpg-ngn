@@ -137,7 +137,7 @@ export interface ApiClient extends AccountApi, SettingsApi {
   setCorrecting(turnId: number, correcting: boolean): Promise<{ waiting: boolean }>
   /** Vota en una reunion de roles ocultos (`target` null = saltar). Se puede cambiar hasta que el turno cierra. 409 si no toca. */
   vote(turnId: number, target: string | null): Promise<{ characterId: string; target: string | null }>
-  /** `auto`: lo pide la cuenta atras, no una persona; con la mesa en espera es un 409 `held`. */
+  /** `auto`: lo pide la cuenta atras; con la mesa en espera es un 409 `held`. Sin el, la API sabe que lo pidio una persona. */
   closeTurn(turnId: number, force?: boolean, auto?: boolean): Promise<TurnView>
   /** Cancela (true) o reanuda (false) la cuenta atras del cierre; cualquiera de la mesa puede. */
   holdTurn(turnId: number, held: boolean): Promise<TurnView>
@@ -433,7 +433,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     },
 
     async closeTurn(turnId, force = false, auto = false) {
-      const { data } = await request<{ data: TurnView }>(`/api/v1/turns/${turnId}/close`, { method: 'POST', body: { ...(force ? { force: true } : {}), ...(auto ? { auto: true } : {}) } })
+      const { data } = await request<{ data: TurnView }>(`/api/v1/turns/${turnId}/close`, { method: 'POST', body: { ...(force ? { force: true } : {}), ...(auto ? { auto: true } : { manual: true }) } })
       return data.data
     },
 
