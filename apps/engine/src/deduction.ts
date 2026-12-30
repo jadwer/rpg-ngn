@@ -2,7 +2,7 @@ import type { CampaignState } from '@rpg-ngn/campaign'
 import type { LoadedPack } from '@rpg-ngn/content'
 import type { RandomSource } from '@rpg-ngn/core'
 import type { TurnBlock as EngineTurnBlock, TurnInput } from '@rpg-ngn/engine-contract'
-import { assignRoles, isAlive, meetingNext, roleOf, tasksOf, verdict } from '@rpg-ngn/rules'
+import { assignRoles, isAlive, meetingStage, reactorOpen, roleOf, RULES, tasksOf, verdict } from '@rpg-ngn/rules'
 
 /**
  * Lo que el motor hace solo en una partida de deduccion social (Turno de
@@ -28,17 +28,21 @@ export function openGame(pack: LoadedPack, party: readonly string[], random: Ran
     const list = r.tasks.map((t) => `${names.get(t.id)?.name ?? t.id} (${pack.locations.get(t.room)?.name ?? t.room})`).join('; ')
     const text =
       r.role === 'huesped'
-        ? `Eres el Huésped. Nadie lo sabe. Mata sin testigos (no dos turnos seguidos), sabotea, muévete por los ductos y finge estas tareas, que no cuentan: ${list}.`
+        ? `Eres el Huésped. Nadie lo sabe. Mata sin testigos (no dos turnos seguidos), sabotea, muévete por los ductos (el reactor no se deja sabotear hasta después de la primera reunión) y finge estas tareas, que no cuentan: ${list}.`
         : `Eres tripulante. Tus tareas: ${list}. Hazlas, mira quién entra y sale, y si encuentras un cuerpo, repórtalo.`
     return { id, text }
   })
-  return { effects: roles, whispers }
+  // Las reglas van primero: el resto de la partida se aplica con ellas.
+  return { effects: [{ op: 'rules', version: RULES }, ...roles], whispers }
 }
 
-/** Si el turno que se resuelve es una reunion (lo decide el estado de antes del turno). */
-export function isMeeting(state: CampaignState): boolean {
-  return state.world.deduction !== undefined && meetingNext(state.world)
+/** En que mitad de la reunion esta el turno que se resuelve, o null si es de accion (lo decide el estado de antes del turno). */
+export function meetingOf(state: CampaignState): 'hablar' | 'votar' | null {
+  return state.world.deduction === undefined ? null : meetingStage(state.world)
 }
+
+/** El anuncio publico al terminar de hablar. */
+export const VOTE_NEXT = 'Ya habló todo el mundo. El turno que viene se vota a quién sellar por la esclusa, o saltar.'
 
 /** Los votos que trajo la API para la reunion, como effects `vote`, solo de vivos y a vivos. */
 export function voteEffects(state: CampaignState, turn: TurnInput): Array<Record<string, unknown>> {
@@ -69,8 +73,12 @@ export function rolesReveal(state: CampaignState, pack: LoadedPack): string {
     .map((id) => {
       const name = pack.characters.get(id)?.name ?? id
       const role = roleOf(state.world, id) === 'huesped' ? 'el Huésped' : 'tripulante'
-      const done = tasksOf(state.world, id).filter((t) => t.done).length
-      return `${name}: ${role}${roleOf(state.world, id) === 'tripulante' ? ` (${done} de ${tasksOf(state.world, id).length} tareas)` : ''}${isAlive(state.world, id) ? '' : ', no sobrevivió'}`
+      const tasks = tasksOf(state.world, id)
+      const done = tasks.filter((t) => t.done).length
+      const alive = isAlive(state.world, id)
+      // Con las reglas nuevas, a quien murio solo le quedan las hechas: "2 de 2" diria que las termino.
+      const count = alive || done < tasks.length ? `${done} de ${tasks.length} tareas` : done === 1 ? '1 tarea hecha' : `${done} tareas hechas`
+      return `${name}: ${role}${roleOf(state.world, id) === 'tripulante' ? ` (${count})` : ''}${alive ? '' : ', no sobrevivió'}`
     })
   return lines.join('. ') + '.'
 }
@@ -108,7 +116,7 @@ export function guardBlocks(blocks: EngineTurnBlock[], kills: Array<{ killer: st
  * que toca este turno. Sin esto las ideas no sabian el rol: casi nadie hizo
  * tareas y el Huesped nunca mato (mesa 50).
  */
-export function playerView(state: CampaignState, pack: LoadedPack, id: string, meeting: boolean): string | null {
+export function playerView(state: CampaignState, pack: LoadedPack, id: string, meeting: 'hablar' | 'votar' | null): string | null {
   const world = state.world
   const role = roleOf(world, id)
   if (!role) return null
@@ -117,7 +125,7 @@ export function playerView(state: CampaignState, pack: LoadedPack, id: string, m
   const alive = isAlive(world, id)
   const lines = ['# Tu partida', '']
   if (!alive) {
-    lines.push('Estás muerto: eres un fantasma. Nadie te ve ni te oye. Solo puedes seguir haciendo tus tareas.')
+    lines.push(`Estás muerto: eres un fantasma. Nadie te ve ni te oye. ${(world.deduction?.rules ?? 1) >= 2 ? 'Lo que te quedaba por hacer ya no cuenta: puedes recorrer la estación y mirar.' : 'Solo puedes seguir haciendo tus tareas.'}`)
   } else if (role === 'huesped') {
     lines.push('Eres el Huésped. Nadie lo sabe y nadie debe saberlo. Tus tareas son falsas: fíngelas para que te vean en esas salas.')
   } else {
@@ -127,11 +135,14 @@ export function playerView(state: CampaignState, pack: LoadedPack, id: string, m
   const tasks = tasksOf(world, id)
   if (tasks.length) lines.push(`Tus tareas: ${tasks.map((t) => `${t.name ?? t.id} en ${t.roomName ?? room(t.room)}${t.done ? ' (hecha)' : ''}`).join('; ')}.`)
   if (meeting) {
-    lines.push(alive ? 'Ahora es una REUNIÓN: las ideas son lo que dices en voz alta (dónde estuviste, qué viste, a quién acusas y por qué), no moverte ni hacer tareas. El voto va aparte.' : 'Es una reunión y los fantasmas no hablan.')
+    const speak = 'Ahora es una REUNIÓN: las ideas son lo que dices en voz alta (dónde estuviste, qué viste, a quién acusas y por qué), no moverte ni hacer tareas.'
+    if (!alive) lines.push('Es una reunión y los fantasmas no hablan.')
+    else if (meeting === 'hablar') lines.push(`${speak} Este turno solo se habla; el que viene se vota.`)
+    else lines.push((world.deduction?.rules ?? 1) >= 2 ? 'Ahora se VOTA en la reunión: ya habló todo el mundo. Las ideas son una última frase en voz alta para inclinar el voto, no moverte ni hacer tareas. El voto va aparte.' : `${speak} El voto va aparte.`)
   } else if (alive && role === 'huesped') {
     const lastKill = world.characters[id]?.custom['lastKill']
     const ready = typeof lastKill !== 'number' || (world.deduction?.actionTurns ?? 0) - lastKill >= 2
-    lines.push(`Este turno puedes: ir a una sala y fingir una tarea, seguir a alguien, ${ready ? 'matar a alguien que esté a solas contigo en tu sala, ' : ''}sabotear las luces o el reactor, o moverte por los ductos (Reactor, Médica, Carga). Una de tus dos ideas tiene que ser siempre una jugada de Huésped (${ready ? 'matar a alguien concreto que esté solo, ' : ''}sabotear o meterte en un ducto); la otra, algo que te cubra.`)
+    lines.push(`Este turno puedes: ir a una sala y fingir una tarea, seguir a alguien, ${ready ? 'matar a alguien que esté a solas contigo en tu sala, ' : ''}${reactorOpen(world) ? 'sabotear las luces o el reactor' : 'sabotear las luces (el reactor no se puede hasta después de la primera reunión)'}, o moverte por los ductos (Reactor, Médica, Carga). Una de tus dos ideas tiene que ser siempre una jugada de Huésped (${ready ? 'matar a alguien concreto que esté solo, ' : ''}sabotear o meterte en un ducto); la otra, algo que te cubra.`)
   } else if (alive) {
     lines.push('Este turno: ve a la sala de una tarea pendiente y hazla, sigue a alguien, o revisa algo. Si encuentras un cuerpo, repórtalo.')
   }
@@ -143,7 +154,7 @@ export function playerView(state: CampaignState, pack: LoadedPack, id: string, m
  * y lo que solo el sabe (quien es el Huesped, cuerpos sin encontrar, tareas).
  * Sustituye al reloj de historia en el contexto: aqui no hay gancho ni climax.
  */
-export function gmView(state: CampaignState, pack: LoadedPack, meeting: boolean): string {
+export function gmView(state: CampaignState, pack: LoadedPack, meeting: 'hablar' | 'votar' | null): string {
   const world = state.world
   const deduction = world.deduction
   const name = (id: string) => pack.characters.get(id)?.name ?? id
@@ -151,7 +162,12 @@ export function gmView(state: CampaignState, pack: LoadedPack, meeting: boolean)
   const everyone = Object.keys(world.characters).filter((id) => roleOf(world, id) !== null)
   const alive = everyone.filter((id) => isAlive(world, id))
   const lines = ['# La partida (deducción social)', '']
-  if (meeting) {
+  if (meeting === 'hablar') {
+    lines.push(
+      'Este turno es la primera mitad de una REUNIÓN: solo se habla. Se vota en el turno siguiente, así que nadie sale por la esclusa todavía ni se anuncia a nadie.',
+      'Resume en público lo que se sabe (quién encontró qué, dónde se vio a cada uno) y recoge lo que dijo cada jugador, con quién acusa a quién. No opines ni insinúes quién es el Huésped. No propongas efectos de la partida en este turno.',
+    )
+  } else if (meeting) {
     lines.push(
       'Este turno es una REUNIÓN. Los votos ya se contaron y el resultado ya se anunció a la mesa: ' + ejectionText(state, pack),
       'Resume en público lo que se sabe (quién encontró qué, dónde estaba cada uno según lo que se vio), recoge lo que dijo cada jugador y narra cómo sale o no sale alguien por la esclusa. No opines ni insinúes quién es el Huésped. No propongas efectos de la partida en este turno.',
@@ -163,7 +179,7 @@ export function gmView(state: CampaignState, pack: LoadedPack, meeting: boolean)
       '{"kind":"state_change","effects":[{"op":"move","who":"character:<id>","to":"<sala>"}]} cada vez que alguien cambia de sala, antes que lo demás.',
       '{"kind":"state_change","effects":[{"op":"task_done","who":"character:<id>","task":"<tarea>"}]} si hizo una de sus tareas estando en su sala.',
       '{"kind":"state_change","effects":[{"op":"kill","who":"character:<huesped>","target":"character:<id>"}]} solo si el Huésped declaró matar a alguien que está en su misma sala.',
-      '{"kind":"state_change","effects":[{"op":"vent","who":"character:<huesped>","to":"<sala>"}]}, {"op":"sabotage","who":...,"kind":"luces|reactor"}: solo el Huésped.',
+      '{"kind":"state_change","effects":[{"op":"vent","who":"character:<huesped>","to":"<sala>"}]}, {"op":"sabotage","who":...,"kind":"luces|reactor"}: solo el Huésped.' + (reactorOpen(world) ? '' : ' El reactor todavía no se puede sabotear (hasta que pase la primera reunión): si lo intenta, susúrrale que el cierre de seguridad no cede y no registres el sabotaje.'),
       '{"op":"fix","who":"character:<id>"} en Eléctrico (luces) o Reactor (hacen falta dos el mismo turno); {"op":"report","who":...} si encontró un cuerpo en su sala; {"op":"button","who":...} si pulsó el botón; {"op":"ability","who":...} si usó la habilidad de su oficio.',
     )
   }

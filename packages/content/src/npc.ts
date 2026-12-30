@@ -17,9 +17,12 @@ export const Npc = z.strictObject({
   goals: z.array(z.string().min(1)).default([]),
   /**
    * Enemigo con vida (combate por elementos, Las Siete Coronas): sus puntos de
-   * vida y, si tiene, su elemento propio (solo para narrarlo).
+   * vida y, si tiene, su elemento propio (solo para narrarlo). Con
+   * `hpPerPlayer` la vida es esa por cada personaje de la sesion, y con
+   * `hpSolo` se fija aparte la de quien juega solo; `hp` queda para el
+   * enemigo que no escala.
    */
-  combat: z.strictObject({ hp: z.number().int().positive(), element: z.enum(['fuego', 'agua', 'hielo', 'rayo', 'viento', 'roca', 'flora']).optional() }).optional(),
+  combat: z.strictObject({ hp: z.number().int().positive(), hpPerPlayer: z.number().int().positive().optional(), hpSolo: z.number().int().positive().optional(), element: z.enum(['fuego', 'agua', 'hielo', 'rayo', 'viento', 'roca', 'flora']).optional() }).optional(),
   /** Hechos que este NPC puede compartir, como refs `fact:*`. */
   knows: z.array(EntityRef).default([]),
   relationships: z
@@ -33,3 +36,9 @@ export const Npc = z.strictObject({
 })
 
 export type Npc = z.infer<typeof Npc>
+
+/** La vida con la que empieza un enemigo segun cuantos personajes juegan la sesion. */
+export function combatHp(combat: { hp: number; hpPerPlayer?: number | undefined; hpSolo?: number | undefined }, players: number): number {
+  if (players <= 1 && combat.hpSolo !== undefined) return combat.hpSolo
+  return combat.hpPerPlayer !== undefined ? combat.hpPerPlayer * Math.max(1, players) : combat.hp
+}

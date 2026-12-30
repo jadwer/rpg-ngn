@@ -1,7 +1,7 @@
 import { t, type MessageKey } from '@rpg-ngn/i18n'
 import { fortuneTierKey } from '@rpg-ngn/rules'
 import type { Ability, Attack, Character, StatKey } from '@rpg-ngn/content'
-import type { CharacterState } from '@rpg-ngn/core'
+import { usesSpent, type CharacterState } from '@rpg-ngn/core'
 import type { CharacterVisibility } from './veil.js'
 
 /**
@@ -57,12 +57,16 @@ export interface SheetView {
   conditions: string[]
   memoriesRecovered: number
   veiled: boolean
+  /** Usos que quedan de las habilidades ya gastadas en esta sesion, por id. */
+  usesLeft: Record<string, number>
 }
 
 export interface SheetOptions {
   visibility: CharacterVisibility
   /** Estado vivo del personaje tras reducir el log; sin el se usa la ficha tal cual. */
   state?: CharacterState | undefined
+  /** Sesion en curso: los usos gastados son de una sola sesion. */
+  session?: string | null | undefined
   /** Modificador de caracteristica segun el ruleset (docs/02: core no sabe de D20). */
   modifier: (score: number) => number
 }
@@ -91,6 +95,7 @@ export function characterSheet(character: Character, options: SheetOptions): She
     bio: fields.bio ? character.bio : null,
     goal: fields.goal ? character.goal : null,
     abilities: fields.abilities ? character.abilities : null,
+    usesLeft: usesLeft(character.abilities, state, options.session),
     attacks: character.attacks,
     skills: character.skills,
     roles: character.roles,
@@ -107,8 +112,20 @@ export function characterSheet(character: Character, options: SheetOptions): She
   }
 }
 
+/** Solo los mundos que cuentan usos los apuntan; en los demas queda vacio y la ficha dice lo de siempre. */
+function usesLeft(abilities: readonly Ability[] | undefined, state: CharacterState | undefined, session: string | null | undefined): Record<string, number> {
+  if (!session || !state?.custom) return {}
+  const left: Record<string, number> = {}
+  for (const ability of abilities ?? []) {
+    const spent = typeof ability.uses === 'number' ? usesSpent(state.custom, session, ability.id) : 0
+    if (spent > 0) left[ability.id] = Math.max(0, ability.uses! - spent)
+  }
+  return left
+}
+
 /** Texto de uso de una capacidad, como lo pinta apps/sheets. */
-export function abilityUsage(ability: Ability): string | null {
+export function abilityUsage(ability: Ability, left?: number | undefined): string | null {
+  if (typeof ability.uses === 'number' && left !== undefined) return t('table.sheet.usesLeft', { left, uses: ability.uses })
   if (ability.uses === null) return t('table.sheet.atWill')
   if (ability.uses === undefined) return null
   return t('table.sheet.usesPer', { uses: ability.uses, per: ability.per ?? t('table.sheet.rest') })

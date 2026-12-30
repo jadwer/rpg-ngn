@@ -1,6 +1,6 @@
 import type { DeductionView } from '@rpg-ngn/api-client'
 import { describe, expect, it } from 'vitest'
-import { deductionAlerts, deductionBallot, deductionHeader, deductionPending, deductionProgress, deductionRole, deductionRoomName, deductionTasks } from './deduction.js'
+import { deductionAlerts, deductionBallot, deductionHeader, deductionPending, deductionProgress, deductionRole, deductionRoomName, deductionSaid, deductionTasks } from './deduction.js'
 
 const names: Record<string, string> = { kael: 'Kael', zahira: 'Zahira', brorg: 'Brorg', calder: 'Calder' }
 const name = (id: string) => names[id] ?? id
@@ -45,6 +45,24 @@ describe('deduccion social en la mesa', () => {
     expect(ballot.waiting).toBe('Faltan por votar: Kael, Brorg')
     expect(deductionBallot(view({ phase: 'reunion', me: { ...view().me!, vote: { target: null } } }), name, 'zahira')).toMatchObject({ skipChosen: true, current: 'Tu voto: saltar' })
     expect(deductionBallot(view({ phase: 'reunion', me: { ...view().me!, alive: false } }), name, 'zahira')?.canVote).toBe(false)
+  })
+
+  it('al hablar se espera a los vivos y no hay papeleta; al votar se ve lo que se dijo', () => {
+    const talk = view({ phase: 'debate' })
+    expect(deductionHeader(talk)).toBe('Reunión: se habla · Tareas 2 de 9 · 3 con vida')
+    expect(deductionBallot(talk, name, 'zahira')).toBeNull()
+    expect(deductionPending(talk, ['zahira', 'calder'])).toEqual(['zahira'])
+    const base = { pending: ['calder'], responded: ['zahira'], complete: false, narrating: false, canRespond: true, mustRoll: null, hasResponded: false, canClose: false, canForceClose: true }
+    expect(deductionProgress(base, talk, true, false)).toMatchObject({ pending: [], complete: true, canClose: true })
+    expect(deductionProgress(base, view({ phase: 'debate', me: { ...view().me!, alive: false } }), true, false).canRespond).toBe(false)
+    const said = [{ who: 'kael', text: 'Vi a Brorg en la plaza.' }]
+    expect(deductionSaid(view({ phase: 'reunion', said }), name)).toEqual([{ who: 'Kael', text: 'Vi a Brorg en la plaza.' }])
+    expect(deductionSaid(view({ phase: 'reunion' }), name)).toEqual([])
+  })
+
+  it('un fantasma sin tareas pendientes no recibe el consejo de hacerlas', () => {
+    expect(deductionRole(view({ me: { ...view().me!, alive: false, tasks: [] } }))?.hint).toMatch(/ya no cuentan/)
+    expect(deductionRole(view({ me: { ...view().me!, alive: false } }))?.hint).toMatch(/sigue haciendo tus tareas/)
   })
 
   it('en una reunion faltan los que no han votado, no los que no han escrito', () => {

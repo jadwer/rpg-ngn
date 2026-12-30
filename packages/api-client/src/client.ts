@@ -131,10 +131,14 @@ export interface ApiClient extends AccountApi, SettingsApi {
   rollRequested(turnId: number, text?: string): Promise<RollReceipt>
   /** "Otras" ideas para el propio personaje; sustituyen a las anteriores. 409 si no toca o hay que pagar. */
   moreIdeas(turnId: number): Promise<{ options: string[]; ideas: TableState['ideas'] }>
-  respond(turnId: number, text: string, idempotencyKey?: string): Promise<ResponseReceipt>
+  /** `correction`: cambia lo ya enviado; si el turno se cerro antes, 409 y cuenta lo anterior. */
+  respond(turnId: number, text: string, idempotencyKey?: string, correction?: boolean): Promise<ResponseReceipt>
+  /** El jugador corrige su respuesta (se renueva mientras dure) o termina. `waiting`: si la mesa lo espera. */
+  setCorrecting(turnId: number, correcting: boolean): Promise<{ waiting: boolean }>
   /** Vota en una reunion de roles ocultos (`target` null = saltar). Se puede cambiar hasta que el turno cierra. 409 si no toca. */
   vote(turnId: number, target: string | null): Promise<{ characterId: string; target: string | null }>
-  closeTurn(turnId: number, force?: boolean): Promise<TurnView>
+  /** `auto`: lo pide la cuenta atras, no una persona; con la mesa en espera es un 409 `held`. */
+  closeTurn(turnId: number, force?: boolean, auto?: boolean): Promise<TurnView>
   /** Cancela (true) o reanuda (false) la cuenta atras del cierre; cualquiera de la mesa puede. */
   holdTurn(turnId: number, held: boolean): Promise<TurnView>
   openSession(campaignId: string | number, code: string, worldTime?: string): Promise<TurnView>
@@ -414,17 +418,22 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       return data.data
     },
 
-    async respond(turnId, text, idempotencyKey) {
+    async setCorrecting(turnId, correcting) {
+      const { data } = await request<{ data: { waiting: boolean } }>(`/api/v1/turns/${turnId}/correcting`, { method: 'POST', body: { correcting } })
+      return data.data
+    },
+
+    async respond(turnId, text, idempotencyKey, correction = false) {
       const { status, data } = await request<{ data: Omit<ResponseReceipt, 'created'> }>(`/api/v1/turns/${turnId}/responses`, {
         method: 'POST',
-        body: { text },
+        body: correction ? { text, correction: true } : { text },
         headers: { 'Idempotency-Key': idempotencyKey ?? newKey() },
       })
       return { ...data.data, created: status === 201 }
     },
 
-    async closeTurn(turnId, force = false) {
-      const { data } = await request<{ data: TurnView }>(`/api/v1/turns/${turnId}/close`, { method: 'POST', body: force ? { force: true } : {} })
+    async closeTurn(turnId, force = false, auto = false) {
+      const { data } = await request<{ data: TurnView }>(`/api/v1/turns/${turnId}/close`, { method: 'POST', body: { ...(force ? { force: true } : {}), ...(auto ? { auto: true } : {}) } })
       return data.data
     },
 

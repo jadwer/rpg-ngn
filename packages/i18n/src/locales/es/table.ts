@@ -34,6 +34,8 @@ export const table = {
     hint: 'Cuando todos respondieron, {{seconds}} segundos para corregir o pedir un momento antes de que narre el GM.',
     heldBy: 'En espera: {{name}} pidió un momento.',
     held: 'En espera: alguien pidió un momento.',
+    correcting: '{{name}} está corrigiendo su respuesta. La mesa espera un momento.',
+    correctingMany: '{{names}} están corrigiendo sus respuestas. La mesa espera un momento.',
     narratingNow: 'El GM narra...',
     narratingIn: 'El GM narra en {{seconds}} s',
   },
@@ -242,6 +244,7 @@ export const table = {
     car: 'CAR',
     usesPer: '{{uses}} por {{per}}',
     rest: 'descanso',
+    usesLeft: 'quedan {{left}} de {{uses}}',
     atWill: 'a voluntad',
   },
   map: {

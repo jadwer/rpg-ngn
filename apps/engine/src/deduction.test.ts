@@ -106,7 +106,7 @@ describe('deduccion social en el motor', () => {
     expect(whispers).toHaveLength(5)
     expect(whispers.find((b) => b.type === 'narration' && b.to?.[0] === 'brorg' && b.text.startsWith('Eres el Huésped'))).toBeTruthy()
     expect(world(result).characters['calder']?.custom['role']).toBe('tripulante')
-    expect((world(result).characters['calder']?.custom['tasks'] as unknown[]).length).toBe(3)
+    expect((world(result).characters['calder']?.custom['tasks'] as unknown[]).length).toBe(5)
     // El reparto va en la capa del GM: no entra a la cronica.
     expect(blocks(lines).some((b) => b.type === 'narration' && !b.to && /Huésped/.test(b.text))).toBe(false)
   })
@@ -151,24 +151,43 @@ describe('deduccion social en el motor', () => {
     expect(blocks(report.lines).find((b) => b.type === 'narration' && b.text.startsWith('Dayan encuentra'))).not.toHaveProperty('to')
     expect(world(report.result).deduction).toMatchObject({ meetingNext: true })
 
-    // Turno 4, reunion: los argumentos son publicos, los votos se cuentan antes de narrar y el GM no puede matar.
-    const meeting = await turn(
+    // Turno 4, primera mitad de la reunion: se habla en publico, no se cuenta ningun voto y el GM no puede matar.
+    const talk = await turn(
       4,
       [
         { characterId: 'dayan', text: 'Brorg estaba en la plaza.', vote: 'brorg' },
         { characterId: 'hector', text: 'Le creo a Dayan.', vote: 'brorg' },
         { characterId: 'zahira', text: 'Yo también.', vote: 'brorg' },
-        { characterId: 'brorg', text: 'Yo estaba en la posada.', vote: 'dayan' },
-        { characterId: 'calder', text: 'Fui yo.', vote: 'zahira' },
+        { characterId: 'brorg', text: 'Yo estaba en la posada.' },
+        { characterId: 'calder', text: 'Fui yo.' },
       ],
       { blocks: [{ type: 'narration', text: 'La tripulación discute junto a la esclusa.' }], events: [{ type: 'state_change', effects: [{ op: 'kill', who: 'character:brorg', target: 'character:dayan' }] }] },
     )
-    expect(blocks(meeting.lines).find((b) => b.type === 'dialogue' && b.declared && b.text === 'Brorg estaba en la plaza.')).not.toHaveProperty('to')
-    // Calder esta muerto: su "Fui yo." no lo oye nadie mas, y su voto no cuenta.
-    expect(blocks(meeting.lines).find((b) => b.type === 'dialogue' && b.declared && b.text === 'Fui yo.')).toMatchObject({ to: ['calder'] })
+    expect(blocks(talk.lines).find((b) => b.type === 'dialogue' && b.declared && b.text === 'Brorg estaba en la plaza.')).not.toHaveProperty('to')
+    // Calder esta muerto: su "Fui yo." no lo oye nadie mas.
+    expect(blocks(talk.lines).find((b) => b.type === 'dialogue' && b.declared && b.text === 'Fui yo.')).toMatchObject({ to: ['calder'] })
+    expect(blocks(talk.lines).some((b) => b.type === 'system' && /sella a |nadie sale/.test(b.text))).toBe(false)
+    expect(blocks(talk.lines).some((b) => b.type === 'system' && b.text.includes('El turno que viene se vota'))).toBe(true)
+    expect(world(talk.result).characters['dayan']?.custom['alive']).toBe(true)
+    expect(world(talk.result).characters['brorg']?.custom['alive']).toBe(true)
+    // La palabra vuelve solo a los vivos.
+    expect([...talk.result.addressed].sort()).toEqual(['brorg', 'dayan', 'hector', 'zahira'])
+    expect(talk.result.close).toBeUndefined()
+
+    // Turno 5: se vota, y los votos se cuentan antes de narrar. El del muerto no cuenta.
+    const meeting = await turn(
+      5,
+      [
+        { characterId: 'dayan', text: 'Lo dicho.', vote: 'brorg' },
+        { characterId: 'hector', text: 'Fuera.', vote: 'brorg' },
+        { characterId: 'zahira', text: 'Fuera.', vote: 'brorg' },
+        { characterId: 'brorg', text: 'Se equivocan.', vote: 'dayan' },
+        { characterId: 'calder', text: 'Buu.', vote: 'zahira' },
+      ],
+      { blocks: [{ type: 'narration', text: 'La esclusa se cierra.' }] },
+    )
     const system = blocks(meeting.lines).flatMap((b) => (b.type === 'system' ? [b] : []))
     expect(system.find((b) => b.text.includes('sella a Brorg'))?.text).toContain('Era el Huésped')
-    expect(world(meeting.result).characters['dayan']?.custom['alive']).toBe(true)
     expect(meeting.result.close?.endingId).toBe('tripulacion')
     expect(system.find((b) => b.title === 'Los roles')?.text).toContain('Brorg: el Huésped')
   })
@@ -184,10 +203,10 @@ describe('deduccion social en el motor', () => {
     expect(out.result.diagnostics?.dropped?.join(' ')).toContain('dialogo del GM por un jugador')
 
     const state = out.result.state as Parameters<typeof playerView>[0]
-    expect(playerView(state, pack, 'brorg', false)).toContain('Eres el Huésped')
-    expect(playerView(state, pack, 'brorg', false)).toContain('matar a alguien')
-    expect(playerView(state, pack, 'calder', false)).toContain('Tus tareas: Tarea 1 de')
-    expect(playerView(state, pack, 'calder', true)).toContain('REUNIÓN')
-    expect(playerView(state, pack, 'calder', false)).not.toContain('Huésped')
+    expect(playerView(state, pack, 'brorg', null)).toContain('Eres el Huésped')
+    expect(playerView(state, pack, 'brorg', null)).toContain('matar a alguien')
+    expect(playerView(state, pack, 'calder', null)).toContain('Tus tareas: Tarea 1 de')
+    expect(playerView(state, pack, 'calder', 'hablar')).toContain('Este turno solo se habla')
+    expect(playerView(state, pack, 'calder', null)).not.toContain('Huésped')
   })
 })

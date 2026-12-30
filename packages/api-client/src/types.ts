@@ -208,6 +208,8 @@ export interface TurnView {
   /** Alguien cancelo la cuenta atras: el turno se cierra a mano. */
   held?: boolean
   heldBy?: Presence | null
+  /** Quien esta corrigiendo su respuesta: la mesa lo espera. Nunca trae lo que escribe. */
+  correcting?: Presence[]
 }
 
 export interface BlockEnvelope {
@@ -272,7 +274,8 @@ export interface TableState {
  * sellado, quien ya voto) y lo suyo (`me`). El rol ajeno nunca viene.
  */
 export interface DeductionView {
-  phase: 'accion' | 'reunion'
+  /** `debate`: la mitad de la reunion en que se habla; `reunion`: se vota (en partidas de antes del 30-12, las dos cosas). */
+  phase: 'accion' | 'debate' | 'reunion'
   players: string[]
   alive: string[]
   tasks: { done: number; total: number }
@@ -281,6 +284,8 @@ export interface DeductionView {
   lastEjected: { who: string | null; role?: 'tripulante' | 'huesped' } | null
   voted: string[]
   pendingVotes: string[]
+  /** Al votar, lo que dijo cada quien en el turno de hablar. */
+  said?: Array<{ who: string; text: string }>
   me: {
     role: 'tripulante' | 'huesped' | null
     alive: boolean

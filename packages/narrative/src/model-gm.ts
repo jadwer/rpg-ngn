@@ -1,6 +1,6 @@
-import { CharacterRef, DiceSpec, EntityRef, KebabId, refId, refKind } from '@rpg-ngn/content'
+import { CharacterRef, combatHp, DiceSpec, EntityRef, KebabId, refId, refKind } from '@rpg-ngn/content'
 import { fold } from '@rpg-ngn/campaign'
-import { rollD20, rollDice, webCryptoRandom, type RandomSource } from '@rpg-ngn/core'
+import { rollD20, rollDice, usesSpent, webCryptoRandom, type RandomSource } from '@rpg-ngn/core'
 import { RollKind, RollRequest, TurnBlock, type DiceMode, type LintMode } from '@rpg-ngn/engine-contract'
 import { tFor } from '@rpg-ngn/i18n'
 import { z } from 'zod'
@@ -736,6 +736,29 @@ class LineInterpreter {
   private current = ''
   /** Quien se movio este turno por un evento `move`, para que `where` no lo repita. */
   private moved = new Set<string>()
+
+  /** Usos de habilidades limitadas que ya salieron este turno, por `personaje:habilidad`. */
+  private usedNow = new Map<string, number>()
+
+  /**
+   * El ataque que de verdad sale: si a la habilidad no le quedan usos en la
+   * sesion, el personaje golpea con su ataque basico del mismo elemento (o el
+   * primero que tenga elemento). Se cuenta aqui para no perderle el golpe a
+   * nadie porque el GM no llevo la cuenta; el ruleset la vuelve a revisar.
+   */
+  private withUsesLeft(id: string, attack: ElementalAttack): ElementalAttack {
+    if (!attack.uses) return attack
+    const key = `${id}:${attack.id}`
+    const now = this.usedNow.get(key) ?? 0
+    if (usesSpent(this.ctx.state.world.characters[id]?.custom, this.ctx.turn.sessionId, attack.id) + now < attack.uses) {
+      this.usedNow.set(key, now + 1)
+      return attack
+    }
+    const basics = (this.ctx.pack.characters.get(id)?.attacks ?? []).filter((a) => ELEMENT_IDS.has(a.damageType))
+    const basic = basics.find((a) => a.damageType === attack.damageType) ?? basics[0]
+    // Sin ataque basico no hay con que sustituirla: el ruleset la rechaza y queda apuntado.
+    return basic ? { id: basic.id, name: basic.name, damage: basic.damage, damageType: basic.damageType, instead: attack.name } : attack
+  }
 
   /** Un `roll` de los modos donde tira el jugador, pendiente de que `playerRoll` decida (ver `event()`). */
   private pendingPlayerRoll: { event: ProposedEvent & { actor: string; resolved: Record<string, unknown> }; witnesses: string[] } | null = null
@@ -1588,9 +1611,9 @@ class LineInterpreter {
         // El golpe elemental sale con su elemento y su daño ya tirados por el motor (regla 1: el modelo nunca pone el numero).
         const effects = event.effects.map((effect) => {
           if (effect.op !== 'elemental') return effect
-          const attack = elementalAttack(this.ctx.pack.characters.get(refId(effect.who)), effect.attack)!
+          const attack = this.withUsesLeft(refId(effect.who), elementalAttack(this.ctx.pack.characters.get(refId(effect.who)), effect.attack)!)
           const rolled = rollDice(attack.damage, this.random)
-          return { ...effect, element: attack.damageType, damage: Math.max(1, rolled.total), targetMax: this.ctx.pack.npcs.get(refId(effect.target))!.combat!.hp }
+          return { ...effect, element: attack.damageType, damage: Math.max(1, rolled.total), targetMax: combatHp(this.ctx.pack.npcs.get(refId(effect.target))!.combat!, this.party.length), ...(attack.uses ? { attack: attack.id, uses: attack.uses } : {}), ...(attack.instead ? { instead: attack.instead } : {}) }
         })
         return { ...event, effects, ...(event.actor ?? subject ? { actor: event.actor ?? subject } : {}), visibility: { layer: 'campaign', witnesses } }
       }
@@ -1665,11 +1688,21 @@ function wantsRawLog(): boolean {
  * en kebab ("espada-de-viajera" por "Espada de viajera"): en la mesa 54 el GM
  * nombro los ataques por su nombre y ningun golpe se aplico.
  */
-function elementalAttack(sheet: { attacks: ReadonlyArray<{ id: string; name: string; damage: string; damageType: string }>; abilities: ReadonlyArray<{ id: string; name: string; damage?: string | undefined; damageType?: string | undefined }> } | undefined, wanted: string): { id: string; damage: string; damageType: string } | undefined {
+function elementalAttack(sheet: { attacks: ReadonlyArray<{ id: string; name: string; damage: string; damageType: string }>; abilities: ReadonlyArray<{ id: string; name: string; damage?: string | undefined; damageType?: string | undefined; uses?: number | null | undefined }> } | undefined, wanted: string): ElementalAttack | undefined {
   if (!sheet) return undefined
   const slug = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-  const options = [...sheet.attacks, ...sheet.abilities.flatMap((a) => (a.damage && a.damageType ? [{ id: a.id, name: a.name, damage: a.damage, damageType: a.damageType }] : []))]
+  const options: ElementalAttack[] = [...sheet.attacks, ...sheet.abilities.flatMap((a) => (a.damage && a.damageType ? [{ id: a.id, name: a.name, damage: a.damage, damageType: a.damageType, ...(a.uses ? { uses: a.uses } : {}) }] : []))]
   return options.find((a) => a.id === wanted) ?? options.find((a) => slug(a.name) === slug(wanted))
+}
+
+/** `uses`: tope por sesion. `instead`: la habilidad que ya no le quedaba y que este golpe sustituye. */
+interface ElementalAttack {
+  id: string
+  name: string
+  damage: string
+  damageType: string
+  uses?: number
+  instead?: string
 }
 
 /** Los siete elementos de Las Siete Coronas, como `damageType` de un ataque. */

@@ -1,6 +1,6 @@
 import { secretsKnownBy, type CampaignState, type NarrativeEntry, type SessionRecord } from '@rpg-ngn/campaign'
-import { isManualReveal, refId, refKind, type CampaignEvent, type Character, type LoadedPack, type Secret, type SessionArc } from '@rpg-ngn/content'
-import type { CharacterState } from '@rpg-ngn/core'
+import { combatHp, isManualReveal, refId, refKind, type CampaignEvent, type Character, type LoadedPack, type Secret, type SessionArc } from '@rpg-ngn/content'
+import { usesSpent, type CharacterState } from '@rpg-ngn/core'
 import type { TurnInput } from '@rpg-ngn/engine-contract'
 import { secretTouchesScene } from './lint.js'
 import { MILESTONE_NOTE, clockLayer, storyClock, type StoryClock } from './pacing.js'
@@ -100,6 +100,7 @@ const ELEMENT_RULES = [
   '{"kind":"state_change","effects":[{"op":"elemental","who":"character:<id>","target":"npc:<id>","attack":"<id del ataque>"}]}',
   'Reglas que aplica el motor: Fuego, Agua, Hielo, Rayo y Flora dejan un aura en el enemigo; Viento y Roca no se pegan. Un golpe de otro elemento sobre un aura reacciona y la consume: Agua sobre Fuego o Fuego sobre Hielo, daño doble (Vaporizar, Derretir; al revés, vez y media); Rayo con Fuego, Sobrecarga (lo derriba); Rayo con Hielo, Superconducción (defensa rota); Agua con Rayo, Electrocargado; Agua con Hielo, Congelado (pierde su turno); Viento sobre un aura, Torbellino; Roca sobre un aura, Cristalizar (escudo para quien ataca); Flora con Agua, Florecer; con Fuego, Quemar; con Rayo, Catalizar.',
   'Mira el aura de cada enemigo en "Estado del mundo" y narra la reacción que va a pasar con su nombre, para que la mesa aprenda a combinarse. No pongas números: los anuncia el motor. A cero de vida, el enemigo cae. Los enemigos también atacan: quita vida a los personajes con "hp".',
+  'Las habilidades con usos se gastan: el motor los cuenta y en "Estado del mundo" ves los que quedan. Si alguien usa una sin usos, narra que el poder no responde y que golpea con su arma; registra el golpe igual y el motor pone el ataque básico.',
 ].join('\n')
 
 /** Las reglas de calor y respeto que lee el GM en un mundo de calle. */
@@ -222,7 +223,7 @@ function worldFixedLayer(ctx: GMTurnContext, budget: ContextBudget): string {
     lines.push('', `${present ? 'NPCs de esta sesión' : 'NPCs del pack'} (usa speakerRef npc:<id>; lo que la mesa ya provocó en cada uno está en "Estado del mundo"):`)
     for (const npc of npcs) {
       const goals = npc.goals.length ? ` Objetivos: ${npc.goals.join('; ')}.` : ''
-      const combat = npc.combat ? ` Enemigo: ${npc.combat.hp} de vida${npc.combat.element ? `, de ${npc.combat.element}` : ''}.` : ''
+      const combat = npc.combat ? ` Enemigo: ${combatHp(npc.combat, ctx.state.meta.sessions[ctx.turn.sessionId]?.party.length ?? 1)} de vida${npc.combat.element ? `, de ${npc.combat.element}` : ''}.` : ''
       const now = present?.[npc.id] ? ` En esta sesión: ${present[npc.id]}` : ''
       lines.push(`- ${npc.name} (npc:${npc.id}): ${npc.description}${goals}${combat}${now}`)
     }
@@ -416,6 +417,12 @@ function characterCard(id: string, sheet: Character | undefined, live: Character
     if (view.liveOnly && live.location) parts.push(`en ${pack.locations.get(live.location)?.name ?? live.location}`)
     parts.push(live.conditions.length ? `condiciones: ${live.conditions.join(', ')}` : 'sin condiciones')
     parts.push(live.inventory.length ? `inventario: ${live.inventory.map((i) => i.note ? `${i.id} (${i.note})` : i.id).join(', ')}` : 'inventario vacío')
+    // Lo que le queda de cada habilidad de usos contados (combate por elementos).
+    const limited = pack.manifest.elements ? (sheet?.abilities ?? []).filter((a) => a.uses && a.damage) : []
+    if (limited.length && state) {
+      const session = state.narrative.currentSession ?? ''
+      parts.push(`usos: ${limited.map((a) => `${a.name} ${Math.max(0, a.uses! - usesSpent(live.custom, session, a.id))} de ${a.uses}`).join(', ')}`)
+    }
     if (live.fortune) parts.push(`Fortuna: ${live.fortune.result} (${live.fortune.tier})`)
     if (live.memoriesRecovered > 0) parts.push(`recuerdos recuperados: ${live.memoriesRecovered}`)
     // Lo que guardan los rulesets sin combate (court-intrigue): si el modelo

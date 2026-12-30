@@ -1,5 +1,5 @@
 import type { CampaignEvent } from '@rpg-ngn/content'
-import { updateCharacter, updateNpc, type WorldState } from '@rpg-ngn/core'
+import { updateCharacter, updateNpc, usesSpent, type WorldState } from '@rpg-ngn/core'
 
 /**
  * Combate por elementos (Las Siete Coronas, inspirado en Genshin Impact,
@@ -61,10 +61,26 @@ export function isElement(value: unknown): value is Element {
   return typeof value === 'string' && (ELEMENTS as readonly string[]).includes(value)
 }
 
+/** Cuenta un uso de una habilidad limitada; lanza si ya no le quedan. */
+function spendUse(world: WorldState, who: string, effect: Record<string, unknown>, event: CampaignEvent): WorldState {
+  const limit = effect['uses']
+  if (typeof limit !== 'number') return world
+  const ability = String(effect['attack'] ?? '')
+  if (!ability || !Number.isInteger(limit) || limit < 1) throw new Error(`${event.id}: los usos de "${ability}" no son validos`)
+  const id = who.slice('character:'.length)
+  const spent = usesSpent(world.characters[id]?.custom, event.sessionId, ability)
+  if (spent >= limit) throw new Error(`${event.id}: a ${id} ya no le quedan usos de ${ability}`)
+  return updateCharacter(world, id, (c) => {
+    const uses = c.custom['uses'] as { session?: unknown; spent?: Record<string, number> } | undefined
+    return { ...c, custom: { ...c.custom, uses: { session: event.sessionId, spent: { ...(uses?.session === event.sessionId ? uses.spent : {}), [ability]: spent + 1 } } } }
+  })
+}
+
 /**
  * Aplica un golpe elemental ya tirado: `{op:'elemental', who, target, element,
  * damage, targetMax}`. `damage` lo tiro el interprete con el dado del ataque;
  * `targetMax` es la vida del enemigo segun el pack (la primera vez que lo tocan).
+ * Con `attack` y `uses` (el tope por sesion), el golpe gasta un uso.
  */
 export function applyElemental(world: WorldState, effect: Record<string, unknown>, event: CampaignEvent): WorldState {
   const who = String(effect['who'] ?? '')
@@ -88,9 +104,9 @@ export function applyElemental(world: WorldState, effect: Record<string, unknown
   const nextAura = reaction ? null : STICKY.has(element) ? element : aura
   const conditions = Array.isArray(current['conditions']) ? (current['conditions'] as string[]) : []
   const added = [...(reaction?.condition ? [reaction.condition] : []), ...(left === 0 ? ['derrotado'] : [])].filter((c) => !conditions.includes(c))
-  let next = updateNpc(world, npcId, (npc) => ({
+  let next = updateNpc(spendUse(world, who, effect, event), npcId, (npc) => ({
     ...npc,
-    custom: { ...npc.custom, hp: left, hpMax: max, aura: nextAura, conditions: [...conditions, ...added], lastHit: { by: who, element, damage: dealt, reaction: reaction?.name ?? null, hp: left, hpMax: max, event: event.id } },
+    custom: { ...npc.custom, hp: left, hpMax: max, aura: nextAura, conditions: [...conditions, ...added], lastHit: { by: who, element, ...(typeof effect['instead'] === 'string' ? { instead: effect['instead'] } : {}), damage: dealt, reaction: reaction?.name ?? null, hp: left, hpMax: max, event: event.id } },
   }))
   if (reaction?.shield) {
     const id = who.slice('character:'.length)

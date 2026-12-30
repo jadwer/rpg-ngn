@@ -278,6 +278,16 @@ describe('turno', () => {
     await api.closeTurn(2, true)
     expect(JSON.parse((calls[0]?.init.body as string | undefined) ?? '{}')).toEqual({})
     expect(JSON.parse((calls[1]?.init.body as string | undefined) ?? '{}')).toEqual({ force: true })
+    await api.closeTurn(2, false, true)
+    expect(JSON.parse((calls[2]?.init.body as string | undefined) ?? '{}')).toEqual({ auto: true })
+  })
+
+  it('corregir avisa a la mesa sin mandar el texto, y el envio va marcado', async () => {
+    const receipt = { id: 7, turnId: 2, characterId: 'zahira', late: false, submittedAt: '2026-09-06T20:00:00+00:00' }
+    const { api, calls } = client({ 'POST /api/v1/turns/2/correcting': { body: { data: { waiting: true } } }, 'POST /api/v1/turns/2/responses': { status: 200, body: { data: receipt } } })
+    expect(await api.setCorrecting(2, true)).toEqual({ waiting: true })
+    await api.respond(2, 'Mejor espero.', 'key-2', true)
+    expect(calls.map((c) => JSON.parse((c.init.body as string | undefined) ?? '{}'))).toEqual([{ correcting: true }, { text: 'Mejor espero.', correction: true }])
   })
 
   it('cerrar con faltantes es un 422 que nombra a quien falta', async () => {

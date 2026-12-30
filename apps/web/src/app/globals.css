@@ -6105,6 +6105,7 @@ a {
 .deduction-ghost {
   opacity: 0.8;
 }
+.deduction-said ul,
 .deduction-tasks ul {
   margin: 4px 0 0;
   padding-left: 18px;

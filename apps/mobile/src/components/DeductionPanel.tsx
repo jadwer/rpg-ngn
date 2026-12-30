@@ -1,6 +1,6 @@
 import type { DeductionView } from '@rpg-ngn/api-client'
 import { t } from '@rpg-ngn/i18n'
-import { deductionAlerts, deductionBallot, deductionHeader, deductionRole, deductionTasks } from '@rpg-ngn/ui-logic'
+import { deductionAlerts, deductionBallot, deductionHeader, deductionRole, deductionSaid, deductionTasks } from '@rpg-ngn/ui-logic'
 import { StyleSheet, Text, View } from 'react-native'
 import { theme } from '../theme'
 import { Button } from './Button'
@@ -15,6 +15,7 @@ export function DeductionPanel({ view, self, nameOf, roomName, busy, onVote }: {
   const tasks = deductionTasks(view, roomName)
   const alerts = deductionAlerts(view, nameOf, roomName)
   const ballot = deductionBallot(view, nameOf, self)
+  const said = deductionSaid(view, nameOf)
   return (
     <View style={[styles.panel, role?.tone === 'ghost' ? styles.ghost : null]} accessibilityLabel={deductionHeader(view)}>
       <Text style={styles.phase}>{deductionHeader(view)}</Text>
@@ -35,6 +36,17 @@ export function DeductionPanel({ view, self, nameOf, roomName, busy, onVote }: {
           {tasks.map((task) => (
             <Text key={task.id} style={[styles.text, task.done ? styles.done : null]}>
               {`· ${task.label}${task.done ? ` (${t('deduction.taskDone')})` : ''}`}
+            </Text>
+          ))}
+        </View>
+      ) : null}
+      {view.phase === 'debate' ? <Text style={styles.text}>{t('deduction.talkHint')}</Text> : null}
+      {said.length ? (
+        <View style={styles.section}>
+          <Text style={styles.label}>{t('deduction.said')}</Text>
+          {said.map((line) => (
+            <Text key={line.who} style={styles.text}>
+              {`${line.who}: ${line.text}`}
             </Text>
           ))}
         </View>

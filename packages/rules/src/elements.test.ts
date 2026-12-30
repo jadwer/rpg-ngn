@@ -1,5 +1,5 @@
 import type { CampaignEvent } from '@rpg-ngn/content'
-import type { WorldState } from '@rpg-ngn/core'
+import { usesSpent, type WorldState } from '@rpg-ngn/core'
 import { describe, expect, it } from 'vitest'
 import { reactionOf } from './elements.js'
 import { fantasyD20Lite } from './fantasy-d20-lite.js'
@@ -37,5 +37,16 @@ describe('combate por elementos', () => {
     expect(guardian(w).conditions).toContain('derrotado')
     expect(() => hit(w, 'agua', 3)).toThrow(/derrotado/)
     expect(() => fantasyD20Lite.applyEffect(world(), { op: 'elemental', who: 'character:lumi', target: 'npc:nadie', element: 'fuego', damage: 3 }, event)).toThrow(/no tiene vida/)
+  })
+
+  it('cuenta los usos de una habilidad limitada por sesion y no deja pasar del tope', () => {
+    const at = (sessionId: string) => ({ id: 'evt-00020', sessionId }) as CampaignEvent
+    const big = (w: WorldState, sessionId: string) => fantasyD20Lite.applyEffect(w, { op: 'elemental', who: 'character:lumi', target: 'npc:guardian', element: 'fuego', damage: 2, targetMax: 40, attack: 'volcan', uses: 1 }, at(sessionId))
+    const w = big(world(), '001')
+    expect(usesSpent(w.characters['lumi']?.custom, '001', 'volcan')).toBe(1)
+    expect(() => big(w, '001')).toThrow(/no le quedan usos/)
+    // En la sesion siguiente vuelve a tenerlos; un golpe de antes, sin `uses`, no cuenta nada.
+    expect(usesSpent(big(w, '002').characters['lumi']?.custom, '002', 'volcan')).toBe(1)
+    expect(hit(world(), 'fuego', 2).characters['lumi']?.custom).toEqual({})
   })
 })

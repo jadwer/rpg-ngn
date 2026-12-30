@@ -97,5 +97,6 @@ describe('helpers de ficha', () => {
     expect(abilityUsage({ ...base, uses: 2 })).toBe('2 por descanso')
     expect(abilityUsage({ ...base, uses: null })).toBe('a voluntad')
     expect(abilityUsage(base)).toBeNull()
+    expect(abilityUsage({ ...base, uses: 2 }, 1)).toBe('quedan 1 de 2')
   })
 })

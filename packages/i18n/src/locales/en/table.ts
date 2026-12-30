@@ -36,6 +36,8 @@ export const table: Messages<typeof es> = {
     hint: 'Once everyone answered, {{seconds}} seconds to fix something or ask for a moment before the game master narrates.',
     heldBy: 'On hold: {{name}} asked for a moment.',
     held: 'On hold: someone asked for a moment.',
+    correcting: '{{name}} is correcting their answer. The table waits a moment.',
+    correctingMany: '{{names}} are correcting their answers. The table waits a moment.',
     narratingNow: 'The game master narrates...',
     narratingIn: 'The game master narrates in {{seconds}} s',
   },
@@ -244,6 +246,7 @@ export const table: Messages<typeof es> = {
     car: 'CHA',
     usesPer: '{{uses}} per {{per}}',
     rest: 'rest',
+    usesLeft: '{{left}} of {{uses}} left',
     atWill: 'at will',
   },
   map: {

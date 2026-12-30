@@ -1,7 +1,7 @@
 import type { CampaignEvent } from '@rpg-ngn/content'
 import type { WorldState } from '@rpg-ngn/core'
 import { describe, expect, it } from 'vitest'
-import { assignRoles, deduccionSocial, isAlive, meetingNext, roleOf, tasksProgress, verdict } from './deduccion-social.js'
+import { assignRoles, deduccionSocial, isAlive, meetingNext, meetingStage, roleOf, RULES, tasksOf, tasksProgress, verdict } from './deduccion-social.js'
 import { resolveRuleset } from './index.js'
 
 const event = { id: 'evt-00010' } as CampaignEvent
@@ -20,14 +20,16 @@ function table(): WorldState {
 }
 
 describe('deduccion-social', () => {
-  it('se registra y reparte un Huesped y tres tareas por cabeza; con menos de cuatro no hay partida', () => {
+  it('se registra y reparte un Huesped y las tareas por cabeza (cinco con 5 o 6 jugadores, tres con 4); con menos de cuatro no hay partida', () => {
     expect(resolveRuleset('deduccion-social@1.0.0').id).toBe('deduccion-social')
     const pool = Array.from({ length: 16 }, (_, i) => ({ id: `t${i}`, room: `sala-${i % 5}` }))
     let seed = 0.42
     const random = () => (seed = (seed * 9301 + 49297) % 233280 / 233280)
     const roles = assignRoles(['a', 'b', 'c', 'd', 'e'], pool, random)
     expect(roles.filter((r) => r.role === 'huesped')).toHaveLength(1)
-    for (const r of roles) expect(new Set(r.tasks.map((t) => t.id)).size).toBe(3)
+    for (const r of roles) expect(new Set(r.tasks.map((t) => t.id)).size).toBe(5)
+    expect(assignRoles(['a', 'b', 'c', 'd', 'e', 'f'], pool, random).every((r) => r.tasks.length === 5)).toBe(true)
+    expect(assignRoles(['a', 'b', 'c', 'd'], pool, random).every((r) => r.tasks.length === 3)).toBe(true)
     expect(() => assignRoles(['a', 'b', 'c'], pool, random)).toThrow(/al menos 4/)
   })
 
@@ -143,5 +145,58 @@ describe('deduccion-social', () => {
       world = apply(world, { op: 'task_done', who: `character:${id}`, task: `${id}-1` })
     }
     expect(verdict(world)).toBe('tripulante')
+  })
+})
+
+/** Reglas de las partidas nuevas (Gabino, 2026-12-30). Las pruebas de arriba van sin `rules`: son las de una partida ya empezada. */
+describe('deduccion-social, reglas 2', () => {
+  const fresh = () => apply(table(), { op: 'rules', version: RULES })
+  const meet = (world: WorldState) => apply(apply(world, { op: 'talk' }), { op: 'tally' })
+
+  it('la reunion habla en un turno y vota en el siguiente', () => {
+    let world = apply(fresh(), { op: 'button', who: 'character:reactor' })
+    expect(meetingStage(world)).toBe('hablar')
+    expect(() => apply(world, { op: 'vote', who: 'character:reactor', target: 'character:seguridad' })).toThrow(/primero se habla/)
+    world = apply(world, { op: 'talk' })
+    expect(meetingStage(world)).toBe('votar')
+    expect(() => apply(world, { op: 'talk' })).toThrow(/no toca hablar/)
+    for (const voter of ['reactor', 'medica', 'cocina']) world = apply(world, { op: 'vote', who: `character:${voter}`, target: 'character:novato' })
+    world = apply(world, { op: 'tally' })
+    expect(meetingStage(world)).toBeNull()
+    // La siguiente reunion vuelve a empezar por hablar.
+    expect(meetingStage(apply(world, { op: 'button', who: 'character:medica' }))).toBe('hablar')
+  })
+
+  it('el reactor no se sabotea hasta que termina la primera reunion; las luces si', () => {
+    const world = fresh()
+    const reactor = { op: 'sabotage', who: 'character:seguridad', kind: 'reactor' }
+    expect(() => apply(world, reactor)).toThrow(/antes de la primera reunion/)
+    expect(apply(world, { ...reactor, kind: 'luces' }).deduction?.sabotage?.kind).toBe('luces')
+    const later = meet(apply(world, { op: 'button', who: 'character:reactor' }))
+    expect(apply(later, reactor).deduction?.sabotage?.kind).toBe('reactor')
+  })
+
+  it('lo que un muerto dejo sin hacer deja de contar, lo mate el Huesped o lo selle la mesa', () => {
+    let world = fresh()
+    world = apply(at(world, 'cocina', 'electrico'), { op: 'task_done', who: 'character:cocina', task: 'cocina-1' })
+    expect(tasksProgress(world)).toEqual({ done: 1, total: 4 })
+    world = apply(world, { op: 'kill', who: 'character:seguridad', target: 'character:medica' })
+    expect(tasksProgress(world)).toEqual({ done: 1, total: 3 })
+    // Lo hecho por un muerto si queda.
+    world = apply(at(apply(apply(world, { op: 'tick' }), { op: 'tick' }), 'seguridad', 'electrico'), { op: 'kill', who: 'character:seguridad', target: 'character:cocina' })
+    expect(tasksOf(world, 'cocina')).toHaveLength(1)
+    expect(tasksProgress(world)).toEqual({ done: 1, total: 3 })
+    world = apply(world, { op: 'talk' })
+    for (const voter of ['novato', 'seguridad']) world = apply(world, { op: 'vote', who: `character:${voter}`, target: 'character:reactor' })
+    world = apply(world, { op: 'tally' })
+    expect(tasksProgress(world)).toEqual({ done: 1, total: 2 })
+  })
+
+  it('una partida repartida antes sigue con sus reglas', () => {
+    let world = apply(table(), { op: 'sabotage', who: 'character:seguridad', kind: 'reactor' })
+    world = apply(world, { op: 'kill', who: 'character:seguridad', target: 'character:cocina' })
+    expect(tasksProgress(world).total).toBe(4)
+    expect(meetingStage(apply(world, { op: 'report', who: 'character:medica' }))).toBe('votar')
+    expect(() => apply(table(), { op: 'rules', version: 3 })).toThrow(/reglas desconocidas/)
   })
 })

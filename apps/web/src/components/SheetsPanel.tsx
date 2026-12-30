@@ -17,6 +17,8 @@ interface Props {
   /** Retratos de un pack que la web no lleva dentro: URL de la API en vez de la carpeta estatica. */
   portraitUriOf?: ((path: string | null | undefined) => string | null) | undefined
   onClose: () => void
+  /** Sesion en curso, para decir cuantos usos quedan. */
+  session?: string | null | undefined
 }
 
 /**
@@ -26,10 +28,10 @@ interface Props {
  * y su estado vivo. Quien es tu personaje (la personalidad que escribes) va
  * dentro de tu ficha, que es donde uno la busca (docs/18, D-UX-7).
  */
-export function SheetsPanel({ entries, footer, persona, portraitUriOf, onClose }: Props) {
+export function SheetsPanel({ entries, footer, persona, portraitUriOf, onClose, session }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const selected = selectedId ? entries.find((e) => e.character.id === selectedId) : undefined
-  const sheet = selected ? characterSheet(selected.character, { visibility: selected.visibility, state: selected.state, modifier: abilityModifier }) : null
+  const sheet = selected ? characterSheet(selected.character, { visibility: selected.visibility, state: selected.state, session, modifier: abilityModifier }) : null
 
   return (
     <aside className="aside" aria-label={t('sheetsPanel.fichasDeLaParty')}>

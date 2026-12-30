@@ -2,6 +2,9 @@
 export const deduction = {
   actionTurn: 'Turno de acción',
   meeting: 'Reunión',
+  talk: 'Reunión: se habla',
+  talkHint: 'Digan en voz alta qué vieron y de quién sospechan. En el turno que viene se vota.',
+  said: 'Lo que se dijo',
   tasks: 'Tareas {{done}} de {{total}}',
   aliveCount: '{{count}} con vida',
   youAreCrew: 'Eres tripulante',
@@ -9,6 +12,7 @@ export const deduction = {
   crewHint: 'Haz tus tareas, mira quién entra y sale, y reporta los cuerpos.',
   hostHint: 'Nadie lo sabe. Mata sin testigos, sabotea y finge tus tareas: no cuentan.',
   ghost: 'Eres un fantasma: sigue haciendo tus tareas, nadie te ve ni te oye.',
+  ghostDone: 'Eres un fantasma: nadie te ve ni te oye. Tus tareas pendientes ya no cuentan para la tripulación.',
   myTasks: 'Tus tareas',
   taskDone: 'hecha',
   ability: 'Habilidad de tu oficio',

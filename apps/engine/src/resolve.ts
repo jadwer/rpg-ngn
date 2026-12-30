@@ -1,11 +1,11 @@
 import { applyEvent, type CampaignState } from '@rpg-ngn/campaign'
-import { DEDUCTION, ejectionText, gmView, guardBlocks, isMeeting, openGame, playerView, rolesReveal, voteEffects, winner } from './deduction.js'
+import { DEDUCTION, ejectionText, gmView, guardBlocks, meetingOf, openGame, playerView, rolesReveal, VOTE_NEXT, voteEffects, winner } from './deduction.js'
 import { CampaignEvent, EVENT_SCHEMA_VERSION, eventIdFor, type LoadedPack } from '@rpg-ngn/content'
 import { webCryptoRandom, type RandomSource } from '@rpg-ngn/core'
 import type { LintFinding, LintMode, ResolveLine, ResolveTurnRequest, RollRequest, SuggestRequest, SuggestResponse, TurnBlock as EngineTurnBlock, TurnDiagnostics, TurnUsage } from '@rpg-ngn/engine-contract'
 import { tFor } from '@rpg-ngn/i18n'
 import { createProvider, GMProviderError, redact, storyClock, type GMProvider, type GMTurnContext, type ProviderDeps } from '@rpg-ngn/narrative'
-import { resolveRuleset, type Ruleset } from '@rpg-ngn/rules'
+import { isAlive, resolveRuleset, type Ruleset } from '@rpg-ngn/rules'
 import { illustrationFor } from './illustrate.js'
 import { projectionsOf, rebuildState } from './state.js'
 
@@ -193,10 +193,11 @@ export async function* resolveTurn(request: ResolveTurnRequest, deps: ResolveDep
     }
 
     // Deduccion social: en una reunion los votos se cuentan antes de narrar,
-    // para que el GM cuente lo que paso y no lo decida.
+    // para que el GM cuente lo que paso y no lo decida. En el turno de hablar
+    // no hay votos que contar.
     const game = ruleset.id === DEDUCTION && state.world.deduction !== undefined
-    const meeting = game && isMeeting(state)
-    if (meeting) {
+    const meeting = game ? meetingOf(state) : null
+    if (meeting === 'votar') {
       const tally = seal({ type: 'state_change', effects: [...voteEffects(state, request.turn), { op: 'tally', confirm: true }], visibility: { layer: 'gm', witnesses: [] } })
       if (!tally.success) throw new Error(`no se pudo contar la votacion: ${tally.error.issues.map((i) => i.message).join('; ')}`)
       state = applyEvent(state, tally.data, ruleset, secrets)
@@ -329,6 +330,12 @@ export async function* resolveTurn(request: ResolveTurnRequest, deps: ResolveDep
           events.push(tick.data)
         }
       }
+      if (meeting === 'hablar') {
+        const talked = seal({ type: 'state_change', effects: [{ op: 'talk' }], visibility: { layer: 'gm', witnesses: [] } })
+        if (!talked.success) throw new Error(`no se pudo cerrar el turno de hablar: ${talked.error.issues.map((i) => i.message).join('; ')}`)
+        state = applyEvent(state, talked.data, ruleset, secrets)
+        events.push(talked.data)
+      }
       // Quien gana lo decide el ruleset, no el GM. En el ultimo turno sin
       // ganador, el Huesped: se acabo el aire.
       const won = winner(state, clock?.phase === 'cierre')
@@ -339,7 +346,11 @@ export async function* resolveTurn(request: ResolveTurnRequest, deps: ResolveDep
         // El GM no cierra una partida que sigue.
         closed = null
       }
+      if (meeting === 'hablar' && !won) yield { kind: 'block', block: { type: 'system', text: VOTE_NEXT, audience: 'table', tone: 'action' } }
     }
+
+    // En una reunion solo tienen la palabra los vivos: un fantasma no habla ni vota.
+    if (game && meetingOf(state)) addressed = session.party.filter((id) => isAlive(state.world, id))
 
     for (const text of blows) yield { kind: 'block', block: { type: 'system', text, audience: 'table', tone: 'action' } }
 
@@ -352,7 +363,7 @@ export async function* resolveTurn(request: ResolveTurnRequest, deps: ResolveDep
     if (provider.separateIdeas && provider.suggest && !closed) {
       const suggest = provider.suggest.bind(provider)
       // Las ideas de una partida de roles ocultos salen con el estado ya aplicado: el turno que viene es reunion o accion segun quedo.
-      const nextMeeting = game && isMeeting(state)
+      const nextMeeting = game ? meetingOf(state) : null
       const players = game ? Object.fromEntries(session.party.flatMap((id) => { const view = playerView(state, pack, id, nextMeeting); return view ? [[id, view]] : [] })) : {}
       const after: GMTurnContext = { ...context, state, recentEvents: [...recentEvents, ...events], ...(game && context.deduction ? { deduction: { ...context.deduction, players } } : {}) }
       const asked = await Promise.all(
@@ -414,13 +425,14 @@ export async function* resolveTurn(request: ResolveTurnRequest, deps: ResolveDep
 /** El anuncio de un golpe elemental, con lo que dejo el ruleset en el enemigo. */
 function blowText(state: CampaignState, pack: LoadedPack, effect: Record<string, unknown>): string {
   const npcId = String(effect['target']).replace('npc:', '')
-  const hit = state.world.npcs[npcId]?.custom['lastHit'] as { element: string; damage: number; reaction: string | null; hp: number; hpMax: number } | undefined
+  const hit = state.world.npcs[npcId]?.custom['lastHit'] as { element: string; damage: number; reaction: string | null; hp: number; hpMax: number; instead?: string } | undefined
   const who = pack.characters.get(String(effect['who']).replace('character:', ''))?.name ?? String(effect['who'])
   const foe = pack.npcs.get(npcId)?.name ?? npcId
   if (!hit) return `${who} golpea a ${foe}.`
   const element = hit.element.charAt(0).toUpperCase() + hit.element.slice(1)
   const head = hit.reaction ? `¡${hit.reaction}! ` : ''
   const tail = hit.hp === 0 ? `${foe} cae derrotado.` : `${foe}: ${hit.hp} de ${hit.hpMax}.`
+  if (hit.instead) return `A ${who} ya no le queda ${hit.instead} en esta sesión y golpea con su arma. ${head}${element}: ${hit.damage} de daño. ${tail}`
   return `${head}${who} golpea con ${element}: ${hit.damage} de daño. ${tail}`
 }
 

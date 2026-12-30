@@ -2,6 +2,9 @@
 export const deduction = {
   actionTurn: 'Action turn',
   meeting: 'Meeting',
+  talk: 'Meeting: talk',
+  talkHint: 'Say out loud what you saw and who you suspect. The vote is on the next turn.',
+  said: 'What was said',
   tasks: 'Tasks {{done}} of {{total}}',
   aliveCount: '{{count}} alive',
   youAreCrew: 'You are crew',
@@ -9,6 +12,7 @@ export const deduction = {
   crewHint: 'Do your tasks, watch who comes and goes, and report the bodies.',
   hostHint: 'Nobody knows. Kill without witnesses, sabotage and fake your tasks: they do not count.',
   ghost: 'You are a ghost: keep doing your tasks, nobody sees or hears you.',
+  ghostDone: 'You are a ghost: nobody sees or hears you. Your pending tasks no longer count for the crew.',
   myTasks: 'Your tasks',
   taskDone: 'done',
   ability: 'Your job ability',

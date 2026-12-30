@@ -41,6 +41,21 @@ export const KILL_COOLDOWN = 2
 /** Con dos turnos de accion sin reunion, el siguiente es reunion. */
 export const MEETING_EVERY = 2
 
+/**
+ * Reglas de las partidas nuevas (Gabino, 2026-12-30). El reparto las deja en
+ * el mundo con el effect `rules`; una partida sin el sigue con las de antes.
+ * - La reunion son dos turnos: en uno se habla y en el siguiente se vota.
+ * - El reactor no se puede sabotear hasta que termina la primera reunion.
+ * - Lo que un muerto dejo sin hacer deja de contar.
+ * - Con 5 o 6 jugadores, cinco tareas por cabeza; con 4, tres.
+ */
+export const RULES = 2
+
+/** Tareas por cabeza segun cuantos juegan. */
+export function tasksPerPlayer(players: number): number {
+  return players >= 5 ? 5 : 3
+}
+
 export function emptyDeduction(): DeductionState {
   return { actionTurns: 0, sinceMeeting: 0, meetingNext: false, bodies: [], sabotage: null, votes: {}, lastEjected: null, reactorLost: false }
 }
@@ -111,13 +126,29 @@ export function meetingNext(world: WorldState): boolean {
   return deductionOf(world).meetingNext
 }
 
+/** En que mitad de la reunion esta el turno que viene, o null si es de accion. Con las reglas de antes, siempre se vota. */
+export function meetingStage(world: WorldState): 'hablar' | 'votar' | null {
+  const deduction = deductionOf(world)
+  if (!deduction.meetingNext) return null
+  return newRules(world) && !deduction.talked ? 'hablar' : 'votar'
+}
+
+/** Si el reactor ya se puede sabotear. */
+export function reactorOpen(world: WorldState): boolean {
+  return !newRules(world) || (deductionOf(world).meetings ?? 0) > 0
+}
+
+function newRules(world: WorldState): boolean {
+  return (deductionOf(world).rules ?? 1) >= 2
+}
+
 /**
  * Reparte roles y tareas al abrir la sesion: un Huesped (4 a 6 jugadores,
- * decision de Gabino del 08-10) y tres tareas por cabeza de las que ofrece
+ * decision de Gabino del 08-10) y las tareas por cabeza de las que ofrece
  * la estacion. `random` es el generador del motor (0 a 1). Devuelve los
  * effects `role`, uno por jugador.
  */
-export function assignRoles<T extends { id: string; room: string }>(party: readonly string[], tasks: ReadonlyArray<T>, random: () => number, perPlayer = 3): Array<{ op: 'role'; who: string; role: DeductionRole; tasks: T[] }> {
+export function assignRoles<T extends { id: string; room: string }>(party: readonly string[], tasks: ReadonlyArray<T>, random: () => number, perPlayer = tasksPerPlayer(party.length)): Array<{ op: 'role'; who: string; role: DeductionRole; tasks: T[] }> {
   if (party.length < 4) throw new Error(`deduccion social pide al menos 4 jugadores; hay ${party.length}`)
   const host = party[Math.floor(random() * party.length)]!
   return party.map((id) => {
@@ -141,6 +172,11 @@ function setCustom(world: WorldState, id: string, patch: Record<string, unknown>
 
 function setDeduction(world: WorldState, patch: Partial<DeductionState>): WorldState {
   return { ...world, deduction: { ...deductionOf(world), ...patch } }
+}
+
+/** Alguien muere: con las reglas nuevas, lo que le quedaba por hacer se va con el. */
+function die(world: WorldState, id: string): WorldState {
+  return setCustom(world, id, { alive: false, ...(newRules(world) ? { tasks: tasksOf(world, id).filter((t) => t.done) } : {}) })
 }
 
 function requireAlive(world: WorldState, id: string, event: CampaignEvent, what: string): void {
@@ -170,6 +206,11 @@ export const deduccionSocial: Ruleset = {
   applyEffect(world: WorldState, effect: Record<string, unknown>, event: CampaignEvent): WorldState {
     const op = String(effect['op'])
     switch (op) {
+      case 'rules': {
+        const version = effect['version']
+        if (typeof version !== 'number' || !Number.isInteger(version) || version < 1 || version > RULES) throw new Error(`${event.id}: reglas desconocidas ${String(version)}`)
+        return setDeduction(world, { rules: version })
+      }
       case 'role': {
         const who = ref(effect['who'], 'who', event)
         const role = effect['role']
@@ -202,7 +243,7 @@ export const deduccionSocial: Ruleset = {
         const deduction = deductionOf(world)
         const lastKill = custom(world, who)['lastKill']
         if (typeof lastKill === 'number' && deduction.actionTurns - lastKill < KILL_COOLDOWN) throw new Error(`${event.id}: el Huesped aun no puede volver a matar`)
-        let next = setCustom(world, target, { alive: false })
+        let next = die(world, target)
         next = setCustom(next, who, { lastKill: deduction.actionTurns })
         return setDeduction(next, { bodies: [...deduction.bodies, { who: target, room, found: false }] })
       }
@@ -221,6 +262,7 @@ export const deduccionSocial: Ruleset = {
         const kind = effect['kind']
         if (kind !== 'luces' && kind !== 'reactor') throw new Error(`${event.id}: sabotaje desconocido ${String(kind)}`)
         const deduction = deductionOf(world)
+        if (kind === 'reactor' && !reactorOpen(world)) throw new Error(`${event.id}: el reactor no se puede sabotear antes de la primera reunion`)
         if (deduction.sabotage) throw new Error(`${event.id}: ya hay un sabotaje activo`)
         return setDeduction(world, { sabotage: { kind, since: deduction.actionTurns, fixers: [] } })
       }
@@ -266,8 +308,14 @@ export const deduccionSocial: Ruleset = {
         const sinceMeeting = deduction.sinceMeeting + 1
         return setDeduction(world, { actionTurns, sinceMeeting, reactorLost, meetingNext: deduction.meetingNext || sinceMeeting >= MEETING_EVERY })
       }
+      case 'talk': {
+        // Fin del turno en que se habla: el siguiente es el de votar.
+        if (meetingStage(world) !== 'hablar') throw new Error(`${event.id}: no toca hablar`)
+        return setDeduction(world, { talked: true })
+      }
       case 'vote': {
         const who = ref(effect['who'], 'who', event)
+        if (meetingStage(world) === 'hablar') throw new Error(`${event.id}: primero se habla y despues se vota`)
         requireAlive(world, who, event, 'votar')
         const target = effect['target'] === null || effect['target'] === undefined ? null : ref(effect['target'], 'target', event)
         if (target !== null && !isAlive(world, target)) throw new Error(`${event.id}: ${target} ya no esta para votarlo`)
@@ -292,13 +340,14 @@ export const deduccionSocial: Ruleset = {
           next = setCustom(next, ejected, { lucky: true })
           ejected = null
         }
-        if (ejected) next = setCustom(next, ejected, { alive: false })
+        if (ejected) next = die(next, ejected)
         const confirm = effect['confirm'] !== false
         const role = ejected ? roleOf(next, ejected) : null
         return setDeduction(next, {
           votes: {},
           meetingNext: false,
           sinceMeeting: 0,
+          ...(newRules(next) ? { talked: false, meetings: (deduction.meetings ?? 0) + 1 } : {}),
           lastEjected: { who: ejected, ...(confirm && role ? { role } : {}) },
         })
       }

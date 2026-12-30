@@ -10,13 +10,13 @@ import { t } from '@rpg-ngn/i18n'
 
 /** La linea de cabecera: fase, tareas de la tripulacion y cuantos siguen vivos. */
 export function deductionHeader(view: DeductionView): string {
-  return [view.phase === 'reunion' ? t('deduction.meeting') : t('deduction.actionTurn'), t('deduction.tasks', { done: view.tasks.done, total: view.tasks.total }), t('deduction.aliveCount', { count: view.alive.length })].join(' · ')
+  return [view.phase === 'reunion' ? t('deduction.meeting') : view.phase === 'debate' ? t('deduction.talk') : t('deduction.actionTurn'), t('deduction.tasks', { done: view.tasks.done, total: view.tasks.total }), t('deduction.aliveCount', { count: view.alive.length })].join(' · ')
 }
 
 /** El rol propio con su consejo, o el aviso de fantasma. Null si quien mira no juega. */
 export function deductionRole(view: DeductionView): { title: string; hint: string; tone: 'crew' | 'host' | 'ghost' } | null {
   if (!view.me?.role) return null
-  if (!view.me.alive) return { title: view.me.role === 'huesped' ? t('deduction.youAreHost') : t('deduction.youAreCrew'), hint: t('deduction.ghost'), tone: 'ghost' }
+  if (!view.me.alive) return { title: view.me.role === 'huesped' ? t('deduction.youAreHost') : t('deduction.youAreCrew'), hint: view.me.tasks.some((task) => !task.done) ? t('deduction.ghost') : t('deduction.ghostDone'), tone: 'ghost' }
   return view.me.role === 'huesped' ? { title: t('deduction.youAreHost'), hint: t('deduction.hostHint'), tone: 'host' } : { title: t('deduction.youAreCrew'), hint: t('deduction.crewHint'), tone: 'crew' }
 }
 
@@ -39,6 +39,11 @@ export function deductionAlerts(view: DeductionView, name: (id: string) => strin
   if (view.sabotage) alerts.push(view.sabotage.kind === 'reactor' ? t('deduction.sabotageReactor') : t('deduction.sabotageLights'))
   if (view.bodies.length) alerts.push(`${t('deduction.bodies')}: ${view.bodies.map((b) => `${name(b.who)} (${roomName(b.room)})`).join(', ')}`)
   return alerts
+}
+
+/** Lo que se dijo en el turno de hablar, para tenerlo a la vista al votar. */
+export function deductionSaid(view: DeductionView, name: (id: string) => string): Array<{ who: string; text: string }> {
+  return view.phase === 'reunion' ? (view.said ?? []).map((line) => ({ who: name(line.who), text: line.text })) : []
 }
 
 /**
@@ -65,7 +70,9 @@ export function deductionBallot(view: DeductionView, name: (id: string) => strin
  * reunion, lo de siempre.
  */
 export function deductionPending(view: DeductionView | null | undefined, usual: readonly string[]): string[] {
-  if (!view || view.phase !== 'reunion') return [...usual]
+  if (!view || view.phase === 'accion') return [...usual]
+  // Al hablar se espera la palabra de cada vivo; un fantasma no detiene la mesa.
+  if (view.phase === 'debate') return usual.filter((id) => view.alive.includes(id))
   return [...view.pendingVotes]
 }
 
@@ -75,8 +82,9 @@ export function deductionPending(view: DeductionView | null | undefined, usual: 
  * responde en una reunion. Fuera de una reunion, el de siempre.
  */
 export function deductionProgress(progress: TurnProgress, view: DeductionView | null | undefined, open: boolean, host: boolean): TurnProgress {
-  if (!view || view.phase !== 'reunion' || progress.narrating) return progress
-  const complete = view.pendingVotes.length === 0
+  if (!view || view.phase === 'accion' || progress.narrating) return progress
+  const pending = deductionPending(view, progress.pending)
+  const complete = pending.length === 0
   const ghost = view.me !== null && !view.me.alive
-  return { ...progress, pending: [...view.pendingVotes], complete, canClose: open && complete, canForceClose: open && !complete && host, canRespond: progress.canRespond && !ghost }
+  return { ...progress, pending, complete, canClose: open && complete, canForceClose: open && !complete && host, canRespond: progress.canRespond && !ghost }
 }

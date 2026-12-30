@@ -122,7 +122,7 @@ export function Sheet({ sheet, portraitUri, footer }: { sheet: SheetView; portra
                   <Text style={styles.rowName}>{ability.name}</Text>
                   {ability.damage ? <Text style={styles.damage}>{ability.damage}</Text> : null}
                 </View>
-                <Text style={styles.rowMeta}>{[ability.type, ability.damageType, ability.range, abilityUsage(ability)].filter(Boolean).join(' · ')}</Text>
+                <Text style={styles.rowMeta}>{[ability.type, ability.damageType, ability.range, abilityUsage(ability, sheet.usesLeft[ability.id])].filter(Boolean).join(' · ')}</Text>
                 <Text style={styles.effect}>{ability.effect}</Text>
               </View>
             </View>

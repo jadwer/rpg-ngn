@@ -18,6 +18,8 @@ import { SheetModal } from '../components/SheetModal'
 interface Props {
   visible: boolean
   onClose: () => void
+  /** Sesion en curso, para decir cuantos usos quedan. */
+  session?: string | null | undefined
   entries: SheetEntry[]
   /** Pie del modal: de donde sale el estado (sesion offline, seq de la API). */
   footer?: string | undefined
@@ -27,10 +29,10 @@ interface Props {
   persona?: ReactNode
 }
 
-export function SheetsModal({ visible, onClose, entries, footer, portraitUriOf, persona }: Props) {
+export function SheetsModal({ visible, onClose, entries, footer, portraitUriOf, persona, session }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const selected = selectedId ? entries.find((e) => e.character.id === selectedId) : undefined
-  const sheet = selected ? characterSheet(selected.character, { visibility: selected.visibility, state: selected.state, modifier: abilityModifier }) : null
+  const sheet = selected ? characterSheet(selected.character, { visibility: selected.visibility, state: selected.state, session, modifier: abilityModifier }) : null
 
   const close = () => {
     setSelectedId(null)

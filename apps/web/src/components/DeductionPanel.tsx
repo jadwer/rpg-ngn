@@ -2,7 +2,7 @@
 
 import type { DeductionView } from '@rpg-ngn/api-client'
 import { t } from '@rpg-ngn/i18n'
-import { deductionAlerts, deductionBallot, deductionHeader, deductionRole, deductionTasks } from '@rpg-ngn/ui-logic'
+import { deductionAlerts, deductionBallot, deductionHeader, deductionRole, deductionSaid, deductionTasks } from '@rpg-ngn/ui-logic'
 
 /**
  * La partida de roles ocultos en la mesa (Turno de noche en la Persefone,
@@ -15,6 +15,7 @@ export function DeductionPanel({ view, self, nameOf, roomName, busy, onVote }: {
   const tasks = deductionTasks(view, roomName)
   const alerts = deductionAlerts(view, nameOf, roomName)
   const ballot = deductionBallot(view, nameOf, self)
+  const said = deductionSaid(view, nameOf)
   return (
     <section className={`deduction-panel hide-on-screen deduction-${role?.tone ?? 'none'}`} aria-label={deductionHeader(view)}>
       <p className="deduction-phase">{deductionHeader(view)}</p>
@@ -36,6 +37,19 @@ export function DeductionPanel({ view, self, nameOf, roomName, busy, onVote }: {
               <li key={task.id} className={task.done ? 'done' : undefined}>
                 {task.label}
                 {task.done ? ` (${t('deduction.taskDone')})` : ''}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {view.phase === 'debate' ? <p>{t('deduction.talkHint')}</p> : null}
+      {said.length ? (
+        <div className="deduction-said">
+          <b>{t('deduction.said')}</b>
+          <ul>
+            {said.map((line) => (
+              <li key={line.who}>
+                <b>{line.who}:</b> {line.text}
               </li>
             ))}
           </ul>

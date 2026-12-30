@@ -78,6 +78,16 @@ export interface DeductionState {
   lastEjected: { who: string | null; role?: 'tripulante' | 'huesped' } | null
   /** Si el reactor saboteado no se arreglo a tiempo. */
   reactorLost: boolean
+  /**
+   * Con que reglas se repartio la partida (ver RULES en `deduccion-social`).
+   * Ausente en las que se abrieron antes del 2026-12-30: siguen con las suyas,
+   * porque reaplicar sus eventos tiene que dar el mismo mundo.
+   */
+  rules?: number
+  /** La reunion ya hablo y falta votar (reglas 2: un turno para cada cosa). */
+  talked?: boolean
+  /** Reuniones terminadas (reglas 2: el reactor espera a la primera). */
+  meetings?: number
 }
 
 export function emptyWorld(): WorldState {
@@ -116,4 +126,13 @@ export function updateCharacter(world: WorldState, id: string, patch: (c: Charac
 export function updateNpc(world: WorldState, id: string, patch: (n: NpcState) => NpcState): WorldState {
   const [withNpc, current] = ensureNpc(world, id)
   return { ...withNpc, npcs: { ...withNpc.npcs, [id]: patch(current) } }
+}
+
+/** Usos gastados de las habilidades limitadas de un personaje en una sesion, por id de habilidad (`custom.uses`). */
+export function usesSpent(custom: Record<string, unknown> | undefined, sessionId: string, ability: string): number {
+  const uses = custom?.['uses'] as { session?: unknown; spent?: Record<string, unknown> } | undefined
+  // De una sesion anterior no queda nada gastado.
+  if (!uses || uses.session !== sessionId) return 0
+  const spent = uses.spent?.[ability]
+  return typeof spent === 'number' ? spent : 0
 }

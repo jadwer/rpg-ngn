@@ -73,7 +73,7 @@ export function Sheet({ sheet, portraitUri }: { sheet: SheetView; portraitUri?: 
                 <div className="top">
                   <span className="nm">{ability.name}</span>
                   {ability.damage ? <span className="dmg">{ability.damage}</span> : null}
-                  <span className="meta">{[ability.type, ability.damageType, ability.range, abilityUsage(ability)].filter(Boolean).join(' · ')}</span>
+                  <span className="meta">{[ability.type, ability.damageType, ability.range, abilityUsage(ability, sheet.usesLeft[ability.id])].filter(Boolean).join(' · ')}</span>
                 </div>
                 <p className="eff">{ability.effect}</p>
               </div>
