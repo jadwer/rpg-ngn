@@ -146,12 +146,17 @@ export interface Countdown {
   /** Alguien la cancelo: se cierra a mano. */
   held: boolean
   heldByName: string | null
+  /** Quien esta corrigiendo su respuesta: la mesa lo espera y sigue sola. */
+  correcting: string[]
+  /** Alguien pidio un momento a mano: se puede reanudar. Una correccion no se reanuda desde otro asiento. */
+  resumable: boolean
 }
 
 export interface CountdownTurn extends TurnSummary {
   completedAt?: string | null | undefined
   held?: boolean | undefined
   heldBy?: { characterId: string | null; name: string | null } | null | undefined
+  correcting?: ReadonlyArray<{ characterId: string | null; name: string | null }> | undefined
 }
 
 export interface CountdownInput {
@@ -175,18 +180,29 @@ export interface CountdownInput {
  * a la vez: el primero cierra y los demas reciben conflicto y refrescan.
  */
 export function countdown({ turn, progress, startedAt, now, seconds = COUNTDOWN_SECONDS, nameOf }: CountdownInput): Countdown {
-  const none: Countdown = { active: false, remaining: seconds, held: false, heldByName: null }
+  const none: Countdown = { active: false, remaining: seconds, held: false, heldByName: null, correcting: [], resumable: false }
   if (!turn || turn.status !== 'open') return none
-  const held = turn.held === true
-  const heldByName = held ? (turn.heldBy?.characterId && nameOf ? nameOf(turn.heldBy.characterId) : (turn.heldBy?.name ?? null)) : null
-  if (!progress.complete || !turn.completedAt || startedAt === null) return { ...none, held, heldByName }
-  if (held) return { active: false, remaining: seconds, held: true, heldByName }
+  const who = (p: { characterId: string | null; name: string | null }) => (p.characterId && nameOf ? nameOf(p.characterId) : p.name)
+  const correcting = (turn.correcting ?? []).map(who).filter((name): name is string => Boolean(name))
+  const heldByName = turn.held && turn.heldBy ? who(turn.heldBy) : null
+  // `held` llega tambien por una correccion: a mano solo si no hay ninguna o se sabe quien pidio el momento.
+  const resumable = turn.held === true && (turn.heldBy != null || !turn.correcting?.length)
+  const waiting = { ...none, held: resumable, heldByName, correcting, resumable }
+  if (!progress.complete || !turn.completedAt || startedAt === null) return waiting
+  if (turn.held) return { ...waiting, held: true }
   const elapsed = Math.max(0, (now - startedAt) / 1000)
-  return { active: true, remaining: Math.max(0, Math.ceil(seconds - elapsed)), held: false, heldByName: null }
+  return { active: true, remaining: Math.max(0, Math.ceil(seconds - elapsed)), held: false, heldByName: null, correcting: [], resumable: false }
+}
+
+/** "Ana está corrigiendo su respuesta": quien, nunca que. Vacio si nadie corrige. */
+export function correctingLine(state: Countdown): string {
+  if (state.correcting.length === 0) return ''
+  return state.correcting.length === 1 ? t('table.countdown.correcting', { name: state.correcting[0]! }) : t('table.countdown.correctingMany', { names: state.correcting.join(', ') })
 }
 
 /** La frase de la cuenta atras, con el boton al lado: "El director narra en 7 s". */
 export function countdownLine(state: Countdown): string {
+  if (state.correcting.length) return correctingLine(state)
   if (state.held) return state.heldByName ? t('table.countdown.heldBy', { name: state.heldByName }) : t('table.countdown.held')
   if (!state.active) return ''
   return state.remaining <= 0 ? t('table.countdown.narratingNow') : t('table.countdown.narratingIn', { seconds: state.remaining })

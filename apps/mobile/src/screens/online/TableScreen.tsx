@@ -499,18 +499,22 @@ export function TableScreen({ client, table, me, user, pack, remoteNames = {}, o
     }
   }
 
-  const respond = (text: string) => (turn ? act(() => client.respond(turn.id, text, idempotencyKey).then(() => undefined), t('play.sendFailed'), t('play.sendOffline')) : Promise.resolve(false))
+  // Una correccion lleva clave propia: con la del primer envio se tomaria por el mismo.
+  const respond = (text: string, correction = false) => (turn ? act(() => client.respond(turn.id, text, correction ? `${idempotencyKey ?? turn.id}-${randomKey()}` : idempotencyKey, correction).then(() => undefined), t('play.sendFailed'), t('play.sendOffline')) : Promise.resolve(false))
   // Al acabar la cuenta atras cada dispositivo pide cerrar; uno gana y los
   // demas reciben 409 `already_closing`. No es error para nadie (mesa 43, 03-10).
-  const closeTurn = (force: boolean) => {
+  // `held`: alguien empezo a corregir y el aviso aun no llegaba aqui; se vuelve
+  // a contar cuando termine.
+  const closeTurn = (force: boolean, auto = false) => {
     if (turn)
       void act(
         () =>
-          client.closeTurn(turn.id, force).then(
+          client.closeTurn(turn.id, force, auto).then(
             () => undefined,
             (caught: unknown) => {
               const code = caught instanceof ApiError ? (caught.body as { code?: unknown } | null)?.code : null
-              if (code !== 'already_closing') throw caught
+              if (auto && code === 'held') setTimeout(() => (autoClosedRef.current = null), 2000)
+              else if (code !== 'already_closing') throw caught
             },
           ),
         t('play.closeFailed'),
@@ -519,19 +523,23 @@ export function TableScreen({ client, table, me, user, pack, remoteNames = {}, o
   const vote = (target: string | null) => {
     if (turn) void act(() => client.vote(turn.id, target).then(() => undefined), t('play.voteFailed'))
   }
+  // Sin red o con el turno ya cerrado no pasa nada: el aviso caduca solo.
+  const setCorrecting = useCallback((turnId: number, on: boolean) => {
+    void client.setCorrecting(turnId, on).catch(() => undefined)
+  }, [client])
   const holdTurn = (held: boolean) => {
     if (turn) void act(() => client.holdTurn(turn.id, held).then(() => undefined), t('play.holdFailed'))
   }
   // Al llegar a cero se cierra una vez; si otro cliente llego antes, el 409 refresca.
-  const autoClosedRef = useRef<number | null>(null)
+  const autoClosedRef = useRef<string | null>(null)
   const closeTurnRef = useRef(closeTurn)
   closeTurnRef.current = closeTurn
   useEffect(() => {
     if (!cd.active || cd.remaining > 0 || !turn || busy) return
-    if (autoClosedRef.current === turn.id) return
-    autoClosedRef.current = turn.id
-    closeTurnRef.current(false)
-  }, [cd.active, cd.remaining, turn, busy])
+    if (autoClosedRef.current === completedKey) return
+    autoClosedRef.current = completedKey
+    closeTurnRef.current(false, true)
+  }, [cd.active, cd.remaining, turn, busy, completedKey])
   const openSession = (code: string, note: string | null) => {
     if (campaignId) void act(() => client.openSession(campaignId, code, note ?? undefined).then(() => undefined), t('play.openSessionFailed'))
   }
@@ -811,7 +819,7 @@ export function TableScreen({ client, table, me, user, pack, remoteNames = {}, o
           <Text style={styles.screenExitText}>{t('tableScreen.salirDePantalla')}</Text>
         </Pressable>
       ) : null}
-      {screen ? null : <TurnPanel userId={user.id} tableId={table.id} turn={turn} progress={progress} nameOf={nameOf} busy={busy} notice={notice} outOfTurns={outOfTurnsText(snapshot?.quota ?? null, isHost)} hasCharacter={viewer.characterId !== null} diceMode={diceModeOf(table.settings)} countdown={cd} seatsLine={seatsLine} onRespond={respond} onClose={closeTurn} onHold={holdTurn} onTyping={notifyTyping} onFocusInput={scrollToEnd} fortunePending={snapshot?.fortune?.pending ?? false} onFortune={rollFortune} onRoll={rollRequested} onRolled={refresh} suggestions={snapshot?.suggestions ?? EMPTY_IDEAS} ideas={snapshot?.ideas ?? NO_IDEAS} onMoreIdeas={moreIdeas} autoOpen={readToEnd && !progress.narrating && tts.state.status !== 'speaking'} onComposingChange={setComposing} />}
+      {screen ? null : <TurnPanel userId={user.id} tableId={table.id} turn={turn} progress={progress} nameOf={nameOf} busy={busy} notice={notice} outOfTurns={outOfTurnsText(snapshot?.quota ?? null, isHost)} hasCharacter={viewer.characterId !== null} diceMode={diceModeOf(table.settings)} countdown={cd} seatsLine={seatsLine} onRespond={respond} onClose={closeTurn} onHold={holdTurn} onCorrecting={setCorrecting} isHost={viewer.role === 'host'} onTyping={notifyTyping} onFocusInput={scrollToEnd} fortunePending={snapshot?.fortune?.pending ?? false} onFortune={rollFortune} onRoll={rollRequested} onRolled={refresh} suggestions={snapshot?.suggestions ?? EMPTY_IDEAS} ideas={snapshot?.ideas ?? NO_IDEAS} onMoreIdeas={moreIdeas} autoOpen={readToEnd && !progress.narrating && tts.state.status !== 'speaking'} onComposingChange={setComposing} />}
       {screen ? null : <GameBar panels={gamePanels} active={sheetsOpen ? 'sheets' : panel} badges={{ host: isHost && snapshot !== null && !snapshot.session, players: (snapshot?.typing.length ?? 0) > 0 }} onOpen={(p) => (p === 'sheets' ? openSheets() : setPanel(p))} />}
 
       {maps.length > 0 ? (
@@ -897,7 +905,7 @@ export function TableScreen({ client, table, me, user, pack, remoteNames = {}, o
       </GameSheet>
       <SupportSheet client={client} view={support} onView={setSupport} table={{ tableId: table.id, turnId }} screen={`/mesas/${table.id}`} onUnauthorized={onUnauthorized} />
 
-      <SheetsModal visible={sheetsOpen} onClose={() => setSheetsOpen(false)} entries={entries} footer={projections.seq !== null ? t('play.liveState', { seq: projections.seq }) : t('play.packSheets')} portraitUriOf={pack ? undefined : absolutePortrait}
+      <SheetsModal session={sessionCode} visible={sheetsOpen} onClose={() => setSheetsOpen(false)} entries={entries} footer={projections.seq !== null ? t('play.liveState', { seq: projections.seq }) : t('play.packSheets')} portraitUriOf={pack ? undefined : absolutePortrait}
         persona={
           wantsPersona && viewer.characterId !== null && snapshot !== null ? (
             <PersonaPanel

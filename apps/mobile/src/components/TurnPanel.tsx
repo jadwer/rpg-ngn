@@ -1,6 +1,6 @@
 import type { TableState, TurnView } from '@rpg-ngn/api-client'
 import { t } from '@rpg-ngn/i18n'
-import { appendRoll, countdownLine, moreIdeasButton, QUICK_DICE, rollLabel, turnLine, type Countdown, type DiceMode, type TurnProgress } from '@rpg-ngn/ui-logic'
+import { appendRoll, correctingLine, countdownLine, moreIdeasButton, QUICK_DICE, rollLabel, turnLine, type Countdown, type DiceMode, type TurnProgress } from '@rpg-ngn/ui-logic'
 import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { drafts } from '../online/storage'
@@ -29,9 +29,13 @@ interface Props {
   countdown: Countdown
   /** Quien esta, escribe, respondio o se fue (seatsSummary). */
   seatsLine?: string | null | undefined
-  onRespond: (text: string) => Promise<boolean>
+  /** `correction`: cambia lo ya enviado en este turno. */
+  onRespond: (text: string, correction?: boolean) => Promise<boolean>
   onClose: (force: boolean) => void
   onHold: (held: boolean) => void
+  /** Este jugador empieza (y renueva) o termina de corregir: la mesa lo espera. */
+  onCorrecting: (turnId: number, correcting: boolean) => void
+  isHost: boolean
   /** El cuadro tiene texto: la mesa ve "escribiendo". */
   onTyping: (typing: boolean) => void
   /** El cuadro tomo el foco: la pantalla baja la narracion al final para que se vea lo ultimo sobre el teclado. */
@@ -63,7 +67,7 @@ interface Props {
  * cierre cuando no falta nadie. Mientras el GM narra, solo el aviso. Con el
  * teclado abierto los chips se esconden para que el cuadro y Enviar quepan.
  */
-export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notice, outOfTurns, hasCharacter, diceMode, countdown, seatsLine, onRespond, onClose, onHold, onTyping, onFocusInput, fortunePending, onFortune, onRoll, onRolled, suggestions, ideas, onMoreIdeas, autoOpen, onComposingChange }: Props) {
+export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notice, outOfTurns, hasCharacter, diceMode, countdown, seatsLine, onRespond, onClose, onHold, onCorrecting, isHost, onTyping, onFocusInput, fortunePending, onFortune, onRoll, onRolled, suggestions, ideas, onMoreIdeas, autoOpen, onComposingChange }: Props) {
   const [showIdeas, setShowIdeas] = useState(true)
   // "Otras" ideas: las nuevas se enseñan al momento, sin esperar al sondeo.
   const [freshIdeas, setFreshIdeas] = useState<string[] | null>(null)
@@ -99,7 +103,6 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
   // Corregir lo enviado mientras el turno siga abierto (03-10), como la web.
   const [editing, setEditing] = useState(false)
   const [lastSent, setLastSent] = useState<string | null>(null)
-  const [heldForEdit, setHeldForEdit] = useState(false)
   const openTurn = turn?.status === 'open' ? turn.id : null
   // Solo se guarda lo que la persona cambia, y en el turno en que lo cambia.
   // Corregir una respuesta ya enviada no deja borrador.
@@ -138,8 +141,20 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
     }
     setEditing(false)
     setLastSent(null)
-    setHeldForEdit(false)
   }, [turn?.id])
+  // Mientras se corrige, la mesa espera: lo decide el servidor, que lo sabe por
+  // este aviso. Se renueva porque caduca solo (pestaña cerrada, sin red).
+  const correctingRef = useRef(onCorrecting)
+  correctingRef.current = onCorrecting
+  useEffect(() => {
+    if (!editing || openTurn === null) return
+    correctingRef.current(openTurn, true)
+    const timer = setInterval(() => correctingRef.current(openTurn, true), 10_000)
+    return () => {
+      clearInterval(timer)
+      correctingRef.current(openTurn, false)
+    }
+  }, [editing, openTurn])
   const canWrite = progress.canRespond || (editing && turn?.status === 'open' && progress.hasResponded)
   const composing = editing || (!folded && (opened || autoOpen || text.length > 0))
   useEffect(() => onComposingChange?.(composing && canWrite), [composing, canWrite, onComposingChange])
@@ -183,33 +198,27 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
     const value = text.trim()
     if (!value || busy) return
     onTyping(false)
-    if (await onRespond(value)) {
+    if (await onRespond(value, editing)) {
       void drafts.drop()
       setText('')
       setLastSent(value)
-      if (editing) {
-        setEditing(false)
-        if (heldForEdit) onHold(false)
-        setHeldForEdit(false)
-      }
+      setEditing(false)
     }
   }
 
   const startEdit = () => {
     setText(lastSent ?? '')
     setEditing(true)
-    if (countdown.active) {
-      setHeldForEdit(true)
-      onHold(true)
-    }
   }
 
   const stopEdit = () => {
     setEditing(false)
     setText('')
-    if (heldForEdit) onHold(false)
-    setHeldForEdit(false)
   }
+
+  // Con alguien corrigiendo solo cierra el anfitrion, y no sobre su propia correccion a medias.
+  const mayClose = !editing && (isHost || countdown.correcting.length === 0)
+  const canCloseHere = progress.canClose && !countdown.active && !countdown.held && mayClose
 
   return (
     <View style={styles.panel}>
@@ -233,8 +242,11 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
       ) : countdown.held ? (
         <View style={styles.countdown}>
           <Text style={styles.countdownText}>{countdownLine(countdown)}</Text>
-          <Button label={t('ttsBar.seguir')} small busy={busy} onPress={() => onHold(false)} />
+          {countdown.correcting.length > 0 && mayClose ? <Button label={t('turnPanel.cerrarYNarrar')} small busy={busy} onPress={() => onClose(false)} /> : null}
+          {countdown.resumable ? <Button label={t('ttsBar.seguir')} small busy={busy} onPress={() => onHold(false)} /> : null}
         </View>
+      ) : countdown.correcting.length > 0 ? (
+        <Text style={styles.countdownText}>{correctingLine(countdown)}</Text>
       ) : null}
       {seatsLine && !focused ? <Text style={styles.seats}>{seatsLine}</Text> : null}
 
@@ -441,9 +453,9 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
         </View>
       ) : null}
 
-      {(progress.canClose && !countdown.active && !countdown.held) || progress.canForceClose ? (
+      {canCloseHere || progress.canForceClose ? (
         <View style={styles.actions}>
-          {progress.canClose ? <Button label={t('turnPanel.cerrarTurnoYNarrar')} onPress={() => onClose(false)} busy={busy} /> : null}
+          {canCloseHere ? <Button label={t('turnPanel.cerrarTurnoYNarrar')} onPress={() => onClose(false)} busy={busy} /> : null}
           {progress.canForceClose ? <Button label={t('mobile.turnPanel.forzarCierreAnfitrion')} small onPress={() => onClose(true)} busy={busy} /> : null}
         </View>
       ) : null}

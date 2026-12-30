@@ -76,7 +76,7 @@ describe('countdown', () => {
 
   it('en espera se detiene y dice quien la pidio', () => {
     const held = at(t0 + 5000, { ...complete, held: true, heldBy: { characterId: 'calder', name: 'Armando' } })
-    expect(held).toEqual({ active: false, remaining: COUNTDOWN_SECONDS, held: true, heldByName: 'Calder' })
+    expect(held).toEqual({ active: false, remaining: COUNTDOWN_SECONDS, held: true, heldByName: 'Calder', correcting: [], resumable: true })
     expect(countdownLine(held)).toBe('En espera: Calder pidió un momento.')
     const sinNombre = at(t0, { ...complete, held: true, heldBy: null })
     expect(countdownLine(sinNombre)).toBe('En espera: alguien pidió un momento.')
@@ -86,6 +86,22 @@ describe('countdown', () => {
     expect(countdownLine(at(t0 + 500))).toBe('El GM narra en 3 s')
     expect(countdownLine(at(t0 + 12_000))).toBe('El GM narra...')
     expect(countdownLine(countdown({ turn: null, progress, startedAt: t0, now: t0 }))).toBe('')
+  })
+})
+
+describe('corregir la respuesta', () => {
+  const turn: CountdownTurn = { status: 'open', required: ['zahira', 'calder'], responded: ['zahira', 'calder'], error: null, completedAt: '2026-09-22T23:00:00.000Z', held: true, heldBy: null, correcting: [{ characterId: 'calder', name: 'Armando' }] }
+  const at = (t: CountdownTurn) => countdown({ turn: t, progress: turnProgress(t, { role: 'player', characterId: 'zahira' }), startedAt: 1000, now: 60_000, nameOf })
+
+  it('detiene la cuenta y dice quien, sin ofrecer reanudar', () => {
+    expect(at(turn)).toMatchObject({ active: false, held: true, resumable: false })
+    expect(countdownLine(at(turn))).toBe('Calder está corrigiendo su respuesta. La mesa espera un momento.')
+    expect(at({ ...turn, heldBy: { characterId: 'zahira', name: 'Jaz' } }).resumable).toBe(true)
+    expect(countdownLine(at({ ...turn, correcting: [...turn.correcting!, { characterId: null, name: 'Ana' }] }))).toBe('Calder, Ana están corrigiendo sus respuestas. La mesa espera un momento.')
+  })
+
+  it('si aun falta alguien por responder, no se ofrece cerrar', () => {
+    expect(at({ ...turn, required: ['zahira', 'calder', 'kael'], completedAt: null })).toMatchObject({ held: false, correcting: ['Calder'] })
   })
 })
 

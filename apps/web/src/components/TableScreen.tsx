@@ -317,14 +317,14 @@ export function TableScreen({ client, table, user, pack, remoteNames = {}, onTab
     const timer = setInterval(() => setNow(Date.now()), 500)
     return () => clearInterval(timer)
   }, [ticking])
-  const autoClosedRef = useRef<number | null>(null)
-  const closeTurnRef = useRef<(force: boolean) => void>(() => undefined)
+  const autoClosedRef = useRef<string | null>(null)
+  const closeTurnRef = useRef<(force: boolean, auto?: boolean) => void>(() => undefined)
   useEffect(() => {
     if (!cd.active || cd.remaining > 0 || !turn || busy) return
-    if (autoClosedRef.current === turn.id) return
-    autoClosedRef.current = turn.id
-    closeTurnRef.current(false)
-  }, [cd.active, cd.remaining, turn, busy])
+    if (autoClosedRef.current === completedKey) return
+    autoClosedRef.current = completedKey
+    closeTurnRef.current(false, true)
+  }, [cd.active, cd.remaining, turn, busy, completedKey])
 
   // "Escribiendo": se renueva cada 4 s mientras se teclea y se suelta al
   // enviar o vaciar el cuadro. Si el navegador se cierra a media frase, la
@@ -611,18 +611,22 @@ export function TableScreen({ client, table, user, pack, remoteNames = {}, onTab
     }
   }
 
-  const respond = (text: string) => (turn ? act(() => client.respond(turn.id, text, idempotencyKey).then(() => undefined), t('play.sendFailed'), t('play.sendOffline')) : Promise.resolve(false))
+  // Una correccion lleva clave propia: con la del primer envio se tomaria por el mismo.
+  const respond = (text: string, correction = false) => (turn ? act(() => client.respond(turn.id, text, correction ? `${idempotencyKey ?? turn.id}-${randomKey()}` : idempotencyKey, correction).then(() => undefined), t('play.sendFailed'), t('play.sendOffline')) : Promise.resolve(false))
   // Al acabar la cuenta atras cada dispositivo pide cerrar; uno gana y los
   // demas reciben 409 `already_closing`. No es error para nadie (mesa 43, 03-10).
-  const closeTurn = (force: boolean) => {
+  // `held`: alguien empezo a corregir y el aviso aun no llegaba aqui; se vuelve
+  // a contar cuando termine.
+  const closeTurn = (force: boolean, auto = false) => {
     if (turn)
       void act(
         () =>
-          client.closeTurn(turn.id, force).then(
+          client.closeTurn(turn.id, force, auto).then(
             () => undefined,
             (caught: unknown) => {
               const code = caught instanceof ApiError ? (caught.body as { code?: unknown } | null)?.code : null
-              if (code !== 'already_closing') throw caught
+              if (auto && code === 'held') setTimeout(() => (autoClosedRef.current = null), 2000)
+              else if (code !== 'already_closing') throw caught
             },
           ),
         t('play.closeFailed'),
@@ -632,6 +636,10 @@ export function TableScreen({ client, table, user, pack, remoteNames = {}, onTab
   const vote = (target: string | null) => {
     if (turn) void act(() => client.vote(turn.id, target).then(() => undefined), t('play.voteFailed'))
   }
+  // Sin red o con el turno ya cerrado no pasa nada: el aviso caduca solo.
+  const setCorrecting = useCallback((turnId: number, on: boolean) => {
+    void client.setCorrecting(turnId, on).catch(() => undefined)
+  }, [client])
   const holdTurn = (held: boolean) => {
     if (turn) void act(() => client.holdTurn(turn.id, held).then(() => undefined), t('play.holdFailed'))
   }
@@ -899,7 +907,7 @@ export function TableScreen({ client, table, user, pack, remoteNames = {}, onTab
           </div>
         ) : null}
         {sheetsOpen && !screen ? (
-          <SheetsPanel
+          <SheetsPanel session={sessionCode}
             entries={entries}
             footer={projections.seq !== null ? t('play.liveState', { seq: projections.seq }) : t('play.packSheets')}
             portraitUriOf={pack ? undefined : (path) => packPortraitUrl(table.packId, path)}
@@ -1059,7 +1067,7 @@ export function TableScreen({ client, table, user, pack, remoteNames = {}, onTab
             </div>
           </section>
         ) : null}
-        <TurnPanel userId={user.id} tableId={table.id} turn={turn} progress={progress} nameOf={nameOf} busy={busy} notice={notice} hasCharacter={viewer.characterId !== null} diceMode={diceModeOf(table.settings)} countdown={cd} waiting={waiting} onRespond={respond} onClose={closeTurn} onHold={holdTurn} onTyping={notifyTyping} fortunePending={snapshot?.fortune?.pending ?? false} onFortune={rollFortune} onRoll={rollRequested} onRolled={refresh} outOfTurns={snapshot?.quota?.remainingTurns === 0 ? { host: viewer.role === 'host', next: nextFreeTurnText(snapshot.quota) } : null} suggestions={snapshot?.suggestions ?? EMPTY_IDEAS} ideas={snapshot?.ideas ?? NO_IDEAS} onMoreIdeas={moreIdeas} autoOpen={readToEnd && !progress.narrating && tts.state.status !== 'speaking'} />
+        <TurnPanel userId={user.id} tableId={table.id} turn={turn} progress={progress} nameOf={nameOf} busy={busy} notice={notice} hasCharacter={viewer.characterId !== null} diceMode={diceModeOf(table.settings)} countdown={cd} waiting={waiting} onRespond={respond} onClose={closeTurn} onHold={holdTurn} onCorrecting={setCorrecting} isHost={viewer.role === 'host'} onTyping={notifyTyping} fortunePending={snapshot?.fortune?.pending ?? false} onFortune={rollFortune} onRoll={rollRequested} onRolled={refresh} outOfTurns={snapshot?.quota?.remainingTurns === 0 ? { host: viewer.role === 'host', next: nextFreeTurnText(snapshot.quota) } : null} suggestions={snapshot?.suggestions ?? EMPTY_IDEAS} ideas={snapshot?.ideas ?? NO_IDEAS} onMoreIdeas={moreIdeas} autoOpen={readToEnd && !progress.narrating && tts.state.status !== 'speaking'} />
       </div>
       {gameBar('bottom')}
     </div>

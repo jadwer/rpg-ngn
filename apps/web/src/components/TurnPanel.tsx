@@ -2,7 +2,7 @@
 
 import { t } from '@rpg-ngn/i18n'
 import type { TableState, TurnView } from '@rpg-ngn/api-client'
-import { appendRoll, countdownLine, moreIdeasButton, QUICK_DICE, rollLabel, turnLine, type Countdown, type DiceMode, type TurnProgress } from '@rpg-ngn/ui-logic'
+import { appendRoll, correctingLine, countdownLine, moreIdeasButton, QUICK_DICE, rollLabel, turnLine, type Countdown, type DiceMode, type TurnProgress } from '@rpg-ngn/ui-logic'
 import Link from 'next/link'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { dropDraft, readDraft, saveDraft } from '../lib/drafts'
@@ -26,9 +26,13 @@ interface Props {
   countdown: Countdown
   /** La espera como ficcion mientras el GM narra; null si no narra. */
   waiting: string | null
-  onRespond: (text: string) => Promise<boolean>
+  /** `correction`: cambia lo ya enviado en este turno. */
+  onRespond: (text: string, correction?: boolean) => Promise<boolean>
   onClose: (force: boolean) => void
   onHold: (held: boolean) => void
+  /** Este jugador empieza (y renueva) o termina de corregir: la mesa lo espera. */
+  onCorrecting: (turnId: number, correcting: boolean) => void
+  isHost: boolean
   /** Se teclea (true) o se dejo de teclear (false); el aviso lo ven los demas. */
   onTyping: (typing: boolean) => void
   /** Si a este jugador le falta tirar la Fortuna de la sesion. */
@@ -67,7 +71,7 @@ interface Props {
  * Cuando no falta nadie, cuenta atras cancelable por cualquiera; en espera,
  * se cierra a mano.
  */
-export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notice, hasCharacter, diceMode, countdown, waiting, onRespond, onClose, onHold, onTyping, fortunePending, onFortune, onRoll, onRolled, outOfTurns, suggestions, ideas, onMoreIdeas, autoOpen }: Props) {
+export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notice, hasCharacter, diceMode, countdown, waiting, onRespond, onClose, onHold, onCorrecting, isHost, onTyping, fortunePending, onFortune, onRoll, onRolled, outOfTurns, suggestions, ideas, onMoreIdeas, autoOpen }: Props) {
   const [opened, setOpened] = useState(false)
   // Plegado a mano: manda sobre la apertura sola hasta el turno siguiente.
   const [folded, setFolded] = useState(false)
@@ -109,11 +113,9 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
   }, [fortunePending])
   const [text, setText] = useState('')
   // Corregir lo enviado mientras el turno siga abierto (03-10): el servidor
-  // sustituye la respuesta. Si la cuenta atras corria, se detiene mientras
-  // se corrige y se reanuda al reenviar.
+  // sustituye la respuesta y la mesa no narra mientras tanto.
   const [editing, setEditing] = useState(false)
   const [lastSent, setLastSent] = useState<string | null>(null)
-  const [heldForEdit, setHeldForEdit] = useState(false)
   const openTurn = turn?.status === 'open' ? turn.id : null
   // Solo se guarda lo que la persona cambia, y en el turno en que lo cambia.
   // Corregir una respuesta ya enviada no deja borrador.
@@ -142,8 +144,20 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
     if (editing) setText('')
     setEditing(false)
     setLastSent(null)
-    setHeldForEdit(false)
   }, [turn?.id])
+  // Mientras se corrige, la mesa espera: lo decide el servidor, que lo sabe por
+  // este aviso. Se renueva porque caduca solo (pestaña cerrada, sin red).
+  const correctingRef = useRef(onCorrecting)
+  correctingRef.current = onCorrecting
+  useEffect(() => {
+    if (!editing || openTurn === null) return
+    correctingRef.current(openTurn, true)
+    const timer = setInterval(() => correctingRef.current(openTurn, true), 10_000)
+    return () => {
+      clearInterval(timer)
+      correctingRef.current(openTurn, false)
+    }
+  }, [editing, openTurn])
   const composing = editing || (!folded && (opened || autoOpen || text.length > 0))
   // La tirada pedida: el numero se queda en pantalla hasta que el sondeo
   // trae el bloque y la peticion deja de estar pendiente.
@@ -186,25 +200,17 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
     const value = text.trim()
     if (!value || busy) return
     onTyping(false)
-    if (await onRespond(value)) {
+    if (await onRespond(value, editing)) {
       dropDraft({ userId, tableId })
       setText('')
       setLastSent(value)
-      if (editing) {
-        setEditing(false)
-        if (heldForEdit) onHold(false)
-        setHeldForEdit(false)
-      }
+      setEditing(false)
     }
   }
 
   const startEdit = () => {
     setText(lastSent ?? '')
     setEditing(true)
-    if (countdown.active) {
-      setHeldForEdit(true)
-      onHold(true)
-    }
   }
 
   const onKey = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -216,6 +222,10 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
 
   const open = turn?.status === 'open'
   const canWrite = progress.canRespond || (editing && open && progress.hasResponded)
+
+  // Con alguien corrigiendo solo cierra el anfitrion, y no sobre su propia correccion a medias.
+  const mayClose = !editing && (isHost || countdown.correcting.length === 0)
+  const canCloseHere = progress.canClose && !countdown.active && !countdown.held && mayClose
 
   return (
     <div className="turn">
@@ -237,15 +247,19 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
       ) : countdown.held ? (
         <div className="countdown held" role="status">
           <span className="text">{countdownLine(countdown)}</span>
-          <button type="button" className="btn small primary" disabled={busy} onClick={() => onClose(false)}>
-            {t('turnPanel.cerrarYNarrar')}
-          </button>
-          <button type="button" className="btn ghost small" disabled={busy} onClick={() => onHold(false)}>
-            {t('turnPanel.reanudar')}
-          </button>
+          {mayClose ? (
+            <button type="button" className="btn small primary" disabled={busy} onClick={() => onClose(false)}>
+              {t('turnPanel.cerrarYNarrar')}
+            </button>
+          ) : null}
+          {countdown.resumable ? (
+            <button type="button" className="btn ghost small" disabled={busy} onClick={() => onHold(false)}>
+              {t('turnPanel.reanudar')}
+            </button>
+          ) : null}
         </div>
       ) : (
-        <div className="status">{turnLine(turn, progress, nameOf)}</div>
+        <div className="status">{[turnLine(turn, progress, nameOf), correctingLine(countdown)].filter(Boolean).join(' ')}</div>
       )}
 
       {outOfTurns ? (
@@ -368,8 +382,6 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
               if (editing) {
                 setEditing(false)
                 setText('')
-                if (heldForEdit) onHold(false)
-                setHeldForEdit(false)
                 return
               }
               setOpened(false)
@@ -456,9 +468,9 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
       ) : null}
 
       {/* Sin cuenta atras (falta gente, o la API no manda completedAt): el cierre a mano de siempre. */}
-      {(progress.canClose && !countdown.active && !countdown.held) || progress.canForceClose ? (
+      {canCloseHere || progress.canForceClose ? (
         <div className="actions">
-          {progress.canClose ? (
+          {canCloseHere ? (
             <button type="button" className="btn" onClick={() => onClose(false)} disabled={busy}>
               {t('turnPanel.cerrarTurnoYNarrar')}
             </button>
