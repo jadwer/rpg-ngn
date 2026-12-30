@@ -5,7 +5,7 @@ import type { LoadedPack } from '@rpg-ngn/content'
 import { worldLanguages, blocksForSeat, countdown, deductionProgress, wishCharacter, deductionRoomName, tableLanguageOf, outOfTurnsText, countdownSecondsOf, diceModeOf, blocksFromApi, characterNameFrom, emptyTableText, freeCharacters, freeRemoteCharacters, groupBlocks, hostOf, latestNarrationStart, narratorBadge, endingCloseLabel, latestEnding, latestRecap, latestSceneImage, pacingLine, withoutImages, narratorLabel, narratorsToFlag, seats, seatsSummary, sheetSourceFrom, sheetSourceOf, speakerResolverFor, startCard, suggestedSessionCode, tableSubtitle, takenCharacters, turnProgress, waitingPhrase, type EndingBlock, type NarratorBadge, type Seat, type ViewMode } from '@rpg-ngn/ui-logic'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Image, KeyboardAvoidingView, PanResponder, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
-import { DeductionPanel } from '../../components/DeductionPanel'
+import { DeductionBallot, DeductionPanel } from '../../components/DeductionPanel'
 import { BlockGroups } from '../../components/BlockGroups'
 import { Button } from '../../components/Button'
 import { CharacterPicker } from '../../components/CharacterPicker'
@@ -225,7 +225,7 @@ export function TableScreen({ client, table, me, user, pack, remoteNames = {}, o
     setStartedAt((current) => (current?.key === completedKey ? current : { key: completedKey, at: Date.now() }))
   }, [completedKey, turn?.completedAt])
   const [now, setNow] = useState(() => Date.now())
-  const cd = countdown({ turn, progress, startedAt: startedAt?.key === completedKey ? startedAt.at : null, now, seconds: snapshot?.countdown ?? countdownSecondsOf(table.settings), nameOf })
+  const cd = countdown({ turn, progress, startedAt: startedAt?.key === completedKey ? startedAt.at : null, now, seconds: snapshot?.countdown ?? countdownSecondsOf(table.settings), nameOf, own: viewer.characterId })
   const ticking = cd.active || progress.narrating
   useEffect(() => {
     if (!ticking) return
@@ -755,7 +755,7 @@ export function TableScreen({ client, table, me, user, pack, remoteNames = {}, o
               <Text style={styles.objectiveText}>{snapshot.session.objective}</Text>
             </View>
           ) : null}
-          {deduction && !screen ? <DeductionPanel view={deduction} self={viewer.characterId} nameOf={nameOf} roomName={(id) => deductionRoomName(deduction, id)} busy={busy} onVote={vote} /> : null}
+          {deduction && !screen ? <DeductionPanel view={deduction} nameOf={nameOf} roomName={(id) => deductionRoomName(deduction, id)} /> : null}
           {blocks.length === 0 && connection !== 'loading' && !start ? <Text style={styles.empty}>{emptyText}</Text> : null}
           <BlockGroups groups={groups} currentBlockId={tts.currentBlockId} onPressBlock={(id) => tts.start(id)} assetBase={client.baseUrl} large={screen} onOpenEnding={setOpenedEnding} />
           {start ? (
@@ -819,6 +819,7 @@ export function TableScreen({ client, table, me, user, pack, remoteNames = {}, o
           <Text style={styles.screenExitText}>{t('tableScreen.salirDePantalla')}</Text>
         </Pressable>
       ) : null}
+      {deduction && !screen && turn?.status === 'open' ? <DeductionBallot view={deduction} self={viewer.characterId} nameOf={nameOf} busy={busy} onVote={vote} /> : null}
       {screen ? null : <TurnPanel userId={user.id} tableId={table.id} turn={turn} progress={progress} nameOf={nameOf} busy={busy} notice={notice} outOfTurns={outOfTurnsText(snapshot?.quota ?? null, isHost)} hasCharacter={viewer.characterId !== null} diceMode={diceModeOf(table.settings)} countdown={cd} seatsLine={seatsLine} onRespond={respond} onClose={closeTurn} onHold={holdTurn} onCorrecting={setCorrecting} isHost={viewer.role === 'host'} onTyping={notifyTyping} onFocusInput={scrollToEnd} fortunePending={snapshot?.fortune?.pending ?? false} onFortune={rollFortune} onRoll={rollRequested} onRolled={refresh} suggestions={snapshot?.suggestions ?? EMPTY_IDEAS} ideas={snapshot?.ideas ?? NO_IDEAS} onMoreIdeas={moreIdeas} autoOpen={readToEnd && !progress.narrating && tts.state.status !== 'speaking'} onComposingChange={setComposing} />}
       {screen ? null : <GameBar panels={gamePanels} active={sheetsOpen ? 'sheets' : panel} badges={{ host: isHost && snapshot !== null && !snapshot.session, players: (snapshot?.typing.length ?? 0) > 0 }} onOpen={(p) => (p === 'sheets' ? openSheets() : setPanel(p))} />}
 

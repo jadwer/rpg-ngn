@@ -116,6 +116,8 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
   // sustituye la respuesta y la mesa no narra mientras tanto.
   const [editing, setEditing] = useState(false)
   const [lastSent, setLastSent] = useState<string | null>(null)
+  // La correccion que no llego antes del cierre: se ofrece en el turno nuevo, nunca pasa sola.
+  const [missed, setMissed] = useState<string | null>(null)
   const openTurn = turn?.status === 'open' ? turn.id : null
   // Solo se guarda lo que la persona cambia, y en el turno en que lo cambia.
   // Corregir una respuesta ya enviada no deja borrador.
@@ -141,6 +143,8 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
   }, [progress.hasResponded, editing, userId, tableId])
   useEffect(() => {
     // Lo que se corregia era del turno que cerro: no pasa al nuevo.
+    const written = textNow.current.trim()
+    setMissed(editing && written !== '' && written !== lastSent ? written : null)
     if (editing) setText('')
     setEditing(false)
     setLastSent(null)
@@ -148,9 +152,10 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
   // Mientras se corrige, la mesa espera: lo decide el servidor, que lo sabe por
   // este aviso. Se renueva porque caduca solo (pestaña cerrada, sin red).
   const correctingRef = useRef(onCorrecting)
+  const editingTurn = useRef<number | null>(null)
   correctingRef.current = onCorrecting
   useEffect(() => {
-    if (!editing || openTurn === null) return
+    if (!editing || openTurn === null || editingTurn.current !== openTurn) return
     correctingRef.current(openTurn, true)
     const timer = setInterval(() => correctingRef.current(openTurn, true), 10_000)
     return () => {
@@ -158,6 +163,15 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
       correctingRef.current(openTurn, false)
     }
   }, [editing, openTurn])
+  // Al tocar Corregir, el cuadro queda a la vista: en telefono lo tapaba la barra de abajo.
+  const answerBox = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => {
+    const box = answerBox.current
+    if (!editing || !box) return
+    box.focus()
+    box.setSelectionRange(box.value.length, box.value.length)
+    box.scrollIntoView({ block: 'center' })
+  }, [editing])
   const composing = editing || (!folded && (opened || autoOpen || text.length > 0))
   // La tirada pedida: el numero se queda en pantalla hasta que el sondeo
   // trae el bloque y la peticion deja de estar pendiente.
@@ -209,6 +223,7 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
   }
 
   const startEdit = () => {
+    editingTurn.current = openTurn
     setText(lastSent ?? '')
     setEditing(true)
   }
@@ -360,6 +375,30 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
         </div>
       ) : null}
 
+      {open && missed ? (
+        <div className="missed" role="status">
+          <span>{t('turnPanel.missed', { text: missed })}</span>
+          <span className="actions">
+            {progress.canRespond ? (
+              <button
+                type="button"
+                className="btn small"
+                disabled={busy}
+                onClick={() => {
+                  write(missed)
+                  setMissed(null)
+                }}
+              >
+                {t('turnPanel.missedUse')}
+              </button>
+            ) : null}
+            <button type="button" className="btn ghost small" onClick={() => setMissed(null)}>
+              {t('turnPanel.missedDrop')}
+            </button>
+          </span>
+        </div>
+      ) : null}
+
       {progress.canRespond && !composing ? (
         <button
           type="button"
@@ -421,6 +460,7 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
             )
           ) : null}
           <textarea
+            ref={answerBox}
             className="textarea"
             name="respuesta"
             value={text}

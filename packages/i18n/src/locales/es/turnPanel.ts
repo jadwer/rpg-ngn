@@ -1,5 +1,8 @@
 /** Textos de components/ de la mesa (web). */
 export const turnPanel = {
+  missed: 'Tu corrección no entró en el turno anterior. Escribiste: {{text}}',
+  missedUse: 'Usarla en este turno',
+  missedDrop: 'Descartar',
   cancelar: 'Cancelar',
   cerrarYNarrar: 'Cerrar y narrar',
   reanudar: 'Reanudar',

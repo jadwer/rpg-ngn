@@ -57,6 +57,16 @@ export function isUnusableServerUrl(url: string): boolean {
 }
 
 /**
+ * El servidor de arranque: el configurado al compilar o, sin nada, el publico.
+ * Una pagina abierta en esta misma maquina es una prueba: sin configurar habla
+ * con la API local, nunca con la de verdad (2026-12-30).
+ */
+export function startingServerUrl(configured: string | undefined, pageHost: string | undefined): string {
+  if (configured?.trim()) return configured.trim()
+  return pageHost === 'localhost' || pageHost === '127.0.0.1' ? 'http://127.0.0.1:8010' : PUBLIC_SERVER_URL
+}
+
+/**
  * Donde contesta la web para un servidor dado: los enlaces que se comparten
  * (invitar, cronica) son paginas de la web, no de la API. En produccion la
  * API vive en `/movil` y la web en la raiz; en local, API y web son el mismo

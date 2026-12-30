@@ -11,7 +11,7 @@ import { useNarrator } from '../lib/narrator'
 import { storage, type StoredUser } from '../lib/storage'
 import { useTableState } from '../lib/useTableState'
 import { useTts } from '../lib/useTts'
-import { DeductionPanel } from './DeductionPanel'
+import { DeductionBallot, DeductionPanel } from './DeductionPanel'
 import { Blocks } from './Blocks'
 import { CharacterPicker } from './CharacterPicker'
 import { ChroniclePanel } from './ChroniclePanel'
@@ -309,7 +309,7 @@ export function TableScreen({ client, table, user, pack, remoteNames = {}, onTab
     setStartedAt((current) => (current?.key === completedKey ? current : { key: completedKey, at: Date.now() }))
   }, [completedKey, turn?.completedAt])
   const [now, setNow] = useState(() => Date.now())
-  const cd = countdown({ turn, progress, startedAt: startedAt?.key === completedKey ? startedAt.at : null, now, seconds: snapshot?.countdown ?? countdownSecondsOf(table.settings), nameOf })
+  const cd = countdown({ turn, progress, startedAt: startedAt?.key === completedKey ? startedAt.at : null, now, seconds: snapshot?.countdown ?? countdownSecondsOf(table.settings), nameOf, own: viewer.characterId })
   const ticking = cd.active || progress.narrating
   useEffect(() => {
     if (!ticking) return
@@ -864,7 +864,7 @@ export function TableScreen({ client, table, user, pack, remoteNames = {}, onTab
                 </p>
               ) : null}
             </section>
-            {deduction ? <DeductionPanel view={deduction} self={viewer.characterId} nameOf={nameOf} roomName={(id) => deductionRoomName(deduction, id)} busy={busy} onVote={vote} /> : null}
+            {deduction ? <DeductionPanel view={deduction} nameOf={nameOf} roomName={(id) => deductionRoomName(deduction, id)} /> : null}
             {blocks.length === 0 && connection !== 'loading' && !start ? <p className="empty">{emptyText}</p> : null}
             <Blocks groups={groups} currentBlockId={tts.currentBlockId} onPressBlock={(id) => tts.start(id)} onOpenEnding={setOpenedEnding} />
             {start ? (
@@ -1067,6 +1067,7 @@ export function TableScreen({ client, table, user, pack, remoteNames = {}, onTab
             </div>
           </section>
         ) : null}
+        {deduction && turn?.status === 'open' ? <DeductionBallot view={deduction} self={viewer.characterId} nameOf={nameOf} busy={busy} onVote={vote} /> : null}
         <TurnPanel userId={user.id} tableId={table.id} turn={turn} progress={progress} nameOf={nameOf} busy={busy} notice={notice} hasCharacter={viewer.characterId !== null} diceMode={diceModeOf(table.settings)} countdown={cd} waiting={waiting} onRespond={respond} onClose={closeTurn} onHold={holdTurn} onCorrecting={setCorrecting} isHost={viewer.role === 'host'} onTyping={notifyTyping} fortunePending={snapshot?.fortune?.pending ?? false} onFortune={rollFortune} onRoll={rollRequested} onRolled={refresh} outOfTurns={snapshot?.quota?.remainingTurns === 0 ? { host: viewer.role === 'host', next: nextFreeTurnText(snapshot.quota) } : null} suggestions={snapshot?.suggestions ?? EMPTY_IDEAS} ideas={snapshot?.ideas ?? NO_IDEAS} onMoreIdeas={moreIdeas} autoOpen={readToEnd && !progress.narrating && tts.state.status !== 'speaking'} />
       </div>
       {gameBar('bottom')}

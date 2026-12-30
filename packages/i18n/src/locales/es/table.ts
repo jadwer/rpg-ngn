@@ -35,6 +35,7 @@ export const table = {
     heldBy: 'En espera: {{name}} pidió un momento.',
     held: 'En espera: alguien pidió un momento.',
     correcting: '{{name}} está corrigiendo su respuesta. La mesa espera un momento.',
+    correctingMine: 'Estás corrigiendo tu respuesta. La mesa te espera un momento.',
     correctingMany: '{{names}} están corrigiendo sus respuestas. La mesa espera un momento.',
     narratingNow: 'El GM narra...',
     narratingIn: 'El GM narra en {{seconds}} s',

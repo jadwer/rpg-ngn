@@ -76,7 +76,7 @@ describe('countdown', () => {
 
   it('en espera se detiene y dice quien la pidio', () => {
     const held = at(t0 + 5000, { ...complete, held: true, heldBy: { characterId: 'calder', name: 'Armando' } })
-    expect(held).toEqual({ active: false, remaining: COUNTDOWN_SECONDS, held: true, heldByName: 'Calder', correcting: [], resumable: true })
+    expect(held).toEqual({ active: false, remaining: COUNTDOWN_SECONDS, held: true, heldByName: 'Calder', correcting: [], mine: false, resumable: true })
     expect(countdownLine(held)).toBe('En espera: Calder pidió un momento.')
     const sinNombre = at(t0, { ...complete, held: true, heldBy: null })
     expect(countdownLine(sinNombre)).toBe('En espera: alguien pidió un momento.')
@@ -98,6 +98,12 @@ describe('corregir la respuesta', () => {
     expect(countdownLine(at(turn))).toBe('Calder está corrigiendo su respuesta. La mesa espera un momento.')
     expect(at({ ...turn, heldBy: { characterId: 'zahira', name: 'Jaz' } }).resumable).toBe(true)
     expect(countdownLine(at({ ...turn, correcting: [...turn.correcting!, { characterId: null, name: 'Ana' }] }))).toBe('Calder, Ana están corrigiendo sus respuestas. La mesa espera un momento.')
+  })
+
+  it('a quien corrige le habla de tu', () => {
+    const mine = countdown({ turn, progress: turnProgress(turn, { role: 'player', characterId: 'calder' }), startedAt: 1000, now: 60_000, nameOf, own: 'calder' })
+    expect(countdownLine(mine)).toBe('Estás corrigiendo tu respuesta. La mesa te espera un momento.')
+    expect(at(turn).mine).toBe(false)
   })
 
   it('si aun falta alguien por responder, no se ofrece cerrar', () => {

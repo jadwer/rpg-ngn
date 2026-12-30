@@ -16,7 +16,7 @@ describe('i18n de ui-logic', () => {
     setLanguage('en')
     expect(relativeTime('2026-10-01T10:00:00Z', now)).toBe('2 hours ago')
     expect(seatsSummary([])).toBe('Nobody seated yet')
-    expect(countdownLine({ active: true, held: false, heldByName: null, remaining: 7, correcting: [], resumable: false })).toBe('The game master narrates in 7 s')
+    expect(countdownLine({ active: true, held: false, heldByName: null, remaining: 7, correcting: [], mine: false, resumable: false })).toBe('The game master narrates in 7 s')
     expect(streakText({ streak: 3, playedToday: false })).toBe('Streak of 3 days in a row. Play today or you lose it.')
     expect(STAT_LABELS.sab).toBe('WIS')
   })

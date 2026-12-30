@@ -42,7 +42,7 @@ export function meetingOf(state: CampaignState): 'hablar' | 'votar' | null {
 }
 
 /** El anuncio publico al terminar de hablar. */
-export const VOTE_NEXT = 'Ya habló todo el mundo. El turno que viene se vota a quién sellar por la esclusa, o saltar.'
+export const VOTE_NEXT = 'Ya habló todo el mundo. Ahora se vota a quién sellar por la esclusa, o saltar.'
 
 /** Los votos que trajo la API para la reunion, como effects `vote`, solo de vivos y a vivos. */
 export function voteEffects(state: CampaignState, turn: TurnInput): Array<Record<string, unknown>> {

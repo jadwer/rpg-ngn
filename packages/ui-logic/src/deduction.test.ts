@@ -1,6 +1,7 @@
 import type { DeductionView } from '@rpg-ngn/api-client'
 import { describe, expect, it } from 'vitest'
 import { deductionAlerts, deductionBallot, deductionHeader, deductionPending, deductionProgress, deductionRole, deductionRoomName, deductionSaid, deductionTasks } from './deduction.js'
+import { turnStatusLine } from './turn.js'
 
 const names: Record<string, string> = { kael: 'Kael', zahira: 'Zahira', brorg: 'Brorg', calder: 'Calder' }
 const name = (id: string) => names[id] ?? id
@@ -42,7 +43,6 @@ describe('deduccion social en la mesa', () => {
     expect(ballot.options.map((o) => o.id)).toEqual(['kael', 'brorg'])
     expect(ballot.options.find((o) => o.id === 'brorg')?.chosen).toBe(true)
     expect(ballot.current).toBe('Tu voto: Brorg')
-    expect(ballot.waiting).toBe('Faltan por votar: Kael, Brorg')
     expect(deductionBallot(view({ phase: 'reunion', me: { ...view().me!, vote: { target: null } } }), name, 'zahira')).toMatchObject({ skipChosen: true, current: 'Tu voto: saltar' })
     expect(deductionBallot(view({ phase: 'reunion', me: { ...view().me!, alive: false } }), name, 'zahira')?.canVote).toBe(false)
   })
@@ -75,6 +75,8 @@ describe('deduccion social en la mesa', () => {
     const base = { pending: ['kael', 'zahira'], responded: [], complete: false, narrating: false, canRespond: true, mustRoll: null, hasResponded: false, canClose: false, canForceClose: true }
     expect(deductionProgress(base, view({ phase: 'reunion', pendingVotes: [] }), true, false)).toMatchObject({ pending: [], complete: true, canClose: true, canForceClose: false })
     expect(deductionProgress(base, view({ phase: 'reunion', pendingVotes: ['kael'] }), true, true)).toMatchObject({ pending: ['kael'], complete: false, canClose: false, canForceClose: true })
+    const voting = deductionProgress(base, view({ phase: 'reunion', pendingVotes: ['kael'] }), true, true)
+    expect(turnStatusLine({ status: 'open', required: ['kael'], responded: ['kael'], error: null }, voting, name)).toBe('Faltan por votar: Kael')
     expect(deductionProgress(base, view({ phase: 'reunion', me: { ...view().me!, alive: false } }), true, false).canRespond).toBe(false)
     expect(deductionProgress(base, view(), true, false)).toBe(base)
   })

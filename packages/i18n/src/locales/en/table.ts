@@ -37,6 +37,7 @@ export const table: Messages<typeof es> = {
     heldBy: 'On hold: {{name}} asked for a moment.',
     held: 'On hold: someone asked for a moment.',
     correcting: '{{name}} is correcting their answer. The table waits a moment.',
+    correctingMine: 'You are correcting your answer. The table waits for you a moment.',
     correctingMany: '{{names}} are correcting their answers. The table waits a moment.',
     narratingNow: 'The game master narrates...',
     narratingIn: 'The game master narrates in {{seconds}} s',

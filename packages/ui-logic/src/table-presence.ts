@@ -148,6 +148,8 @@ export interface Countdown {
   heldByName: string | null
   /** Quien esta corrigiendo su respuesta: la mesa lo espera y sigue sola. */
   correcting: string[]
+  /** Uno de los que corrigen es quien mira. */
+  mine: boolean
   /** Alguien pidio un momento a mano: se puede reanudar. Una correccion no se reanuda desde otro asiento. */
   resumable: boolean
 }
@@ -172,6 +174,8 @@ export interface CountdownInput {
   now: number
   seconds?: number
   nameOf?: (characterId: string) => string
+  /** El personaje de quien mira, para hablarle de tu cuando es quien corrige. */
+  own?: string | null | undefined
 }
 
 /**
@@ -179,24 +183,25 @@ export interface CountdownInput {
  * falta nadie y nadie la puso en espera. Varios clientes llegan a cero casi
  * a la vez: el primero cierra y los demas reciben conflicto y refrescan.
  */
-export function countdown({ turn, progress, startedAt, now, seconds = COUNTDOWN_SECONDS, nameOf }: CountdownInput): Countdown {
-  const none: Countdown = { active: false, remaining: seconds, held: false, heldByName: null, correcting: [], resumable: false }
+export function countdown({ turn, progress, startedAt, now, seconds = COUNTDOWN_SECONDS, nameOf, own }: CountdownInput): Countdown {
+  const none: Countdown = { active: false, remaining: seconds, held: false, heldByName: null, correcting: [], mine: false, resumable: false }
   if (!turn || turn.status !== 'open') return none
   const who = (p: { characterId: string | null; name: string | null }) => (p.characterId && nameOf ? nameOf(p.characterId) : p.name)
   const correcting = (turn.correcting ?? []).map(who).filter((name): name is string => Boolean(name))
   const heldByName = turn.held && turn.heldBy ? who(turn.heldBy) : null
   // `held` llega tambien por una correccion: a mano solo si no hay ninguna o se sabe quien pidio el momento.
   const resumable = turn.held === true && (turn.heldBy != null || !turn.correcting?.length)
-  const waiting = { ...none, held: resumable, heldByName, correcting, resumable }
+  const waiting = { ...none, held: resumable, heldByName, correcting, mine: own != null && (turn.correcting ?? []).some((p) => p.characterId === own), resumable }
   if (!progress.complete || !turn.completedAt || startedAt === null) return waiting
   if (turn.held) return { ...waiting, held: true }
   const elapsed = Math.max(0, (now - startedAt) / 1000)
-  return { active: true, remaining: Math.max(0, Math.ceil(seconds - elapsed)), held: false, heldByName: null, correcting: [], resumable: false }
+  return { active: true, remaining: Math.max(0, Math.ceil(seconds - elapsed)), held: false, heldByName: null, correcting: [], mine: false, resumable: false }
 }
 
 /** "Ana está corrigiendo su respuesta": quien, nunca que. Vacio si nadie corrige. */
 export function correctingLine(state: Countdown): string {
   if (state.correcting.length === 0) return ''
+  if (state.mine) return t('table.countdown.correctingMine')
   return state.correcting.length === 1 ? t('table.countdown.correcting', { name: state.correcting[0]! }) : t('table.countdown.correctingMany', { names: state.correcting.join(', ') })
 }
 

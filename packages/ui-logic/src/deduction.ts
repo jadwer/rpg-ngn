@@ -51,7 +51,7 @@ export function deductionSaid(view: DeductionView, name: (id: string) => string)
  * menos el mismo), su voto actual, y si puede votar (los fantasmas no).
  * Null fuera de una reunion o si no juega.
  */
-export function deductionBallot(view: DeductionView, name: (id: string) => string, self: string | null): { canVote: boolean; options: Array<{ id: string; label: string; chosen: boolean }>; skipChosen: boolean; current: string | null; waiting: string } | null {
+export function deductionBallot(view: DeductionView, name: (id: string) => string, self: string | null): { canVote: boolean; options: Array<{ id: string; label: string; chosen: boolean }>; skipChosen: boolean; current: string | null } | null {
   if (view.phase !== 'reunion' || !view.me?.role) return null
   const vote = view.me.vote
   const current = vote ? (vote.target ? t('deduction.yourVote', { name: name(vote.target) }) : t('deduction.yourVoteSkip')) : null
@@ -60,7 +60,6 @@ export function deductionBallot(view: DeductionView, name: (id: string) => strin
     options: view.alive.filter((id) => id !== self).map((id) => ({ id, label: t('deduction.voteFor', { name: name(id) }), chosen: vote?.target === id })),
     skipChosen: vote !== null && vote.target === null,
     current,
-    waiting: view.pendingVotes.length ? t('deduction.waitingVotes', { names: view.pendingVotes.map(name).join(', ') }) : t('deduction.voted', { count: view.voted.length }),
   }
 }
 
@@ -86,5 +85,5 @@ export function deductionProgress(progress: TurnProgress, view: DeductionView | 
   const pending = deductionPending(view, progress.pending)
   const complete = pending.length === 0
   const ghost = view.me !== null && !view.me.alive
-  return { ...progress, pending, complete, canClose: open && complete, canForceClose: open && !complete && host, canRespond: progress.canRespond && !ghost }
+  return { ...progress, voting: view.phase === 'reunion', pending, complete, canClose: open && complete, canForceClose: open && !complete && host, canRespond: progress.canRespond && !ghost }
 }

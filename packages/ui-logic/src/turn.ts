@@ -102,6 +102,8 @@ export interface PendingRoll {
 }
 
 export interface TurnProgress {
+  /** Turno de votar en una reunion de roles ocultos: falta quien no ha votado, aunque haya escrito. */
+  voting?: boolean | undefined
   /** Interpelados que faltan (`required` menos `responded`). */
   pending: string[]
   /** Quien ya respondio, en el orden de la API. */
@@ -155,6 +157,7 @@ export function turnStatusLine(turn: TurnSummary | null, progress: TurnProgress,
   if (progress.narrating) return t('table.turn.narrating')
   if (turn.status === 'resolved') return t('table.turn.resolved')
   if (progress.mustRoll) return t('table.turn.mustRoll', { roll: rollLabel(progress.mustRoll) })
+  if (progress.voting && !progress.complete) return t('deduction.waitingVotes', { names: progress.pending.map(nameOf).join(', ') })
   if (progress.complete) return turn.required.length === 0 ? t('table.turn.nobodyAsked') : t('table.turn.allAnswered')
   return t('table.turn.pending', { names: progress.pending.map(nameOf).join(', ') })
 }

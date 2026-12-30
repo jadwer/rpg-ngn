@@ -167,7 +167,7 @@ describe('deduccion social en el motor', () => {
     // Calder esta muerto: su "Fui yo." no lo oye nadie mas.
     expect(blocks(talk.lines).find((b) => b.type === 'dialogue' && b.declared && b.text === 'Fui yo.')).toMatchObject({ to: ['calder'] })
     expect(blocks(talk.lines).some((b) => b.type === 'system' && /sella a |nadie sale/.test(b.text))).toBe(false)
-    expect(blocks(talk.lines).some((b) => b.type === 'system' && b.text.includes('El turno que viene se vota'))).toBe(true)
+    expect(blocks(talk.lines).some((b) => b.type === 'system' && b.text.includes('Ahora se vota'))).toBe(true)
     expect(world(talk.result).characters['dayan']?.custom['alive']).toBe(true)
     expect(world(talk.result).characters['brorg']?.custom['alive']).toBe(true)
     // La palabra vuelve solo a los vivos.

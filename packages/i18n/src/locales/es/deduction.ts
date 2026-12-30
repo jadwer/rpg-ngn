@@ -27,7 +27,6 @@ export const deduction = {
   skip: 'Saltar',
   yourVote: 'Tu voto: {{name}}',
   yourVoteSkip: 'Tu voto: saltar',
-  voted: '{{count}} ya votaron',
   waitingVotes: 'Faltan por votar: {{names}}',
   ghostNoVote: 'Los fantasmas no votan.',
 }

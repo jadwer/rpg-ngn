@@ -2,6 +2,9 @@ import type { Messages } from '../../types.js'
 import type { turnPanel as es } from '../es/turnPanel.js'
 
 export const turnPanel: Messages<typeof es> = {
+  missed: 'Your correction did not make it into the previous turn. You wrote: {{text}}',
+  missedUse: 'Use it this turn',
+  missedDrop: 'Discard',
   cancelar: 'Cancel',
   cerrarYNarrar: 'Close and narrate',
   reanudar: 'Resume',

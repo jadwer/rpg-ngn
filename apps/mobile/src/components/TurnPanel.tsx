@@ -103,6 +103,8 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
   // Corregir lo enviado mientras el turno siga abierto (03-10), como la web.
   const [editing, setEditing] = useState(false)
   const [lastSent, setLastSent] = useState<string | null>(null)
+  // La correccion que no llego antes del cierre: se ofrece en el turno nuevo, nunca pasa sola.
+  const [missed, setMissed] = useState<string | null>(null)
   const openTurn = turn?.status === 'open' ? turn.id : null
   // Solo se guarda lo que la persona cambia, y en el turno en que lo cambia.
   // Corregir una respuesta ya enviada no deja borrador.
@@ -135,6 +137,8 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
   }, [progress.hasResponded, editing])
   useEffect(() => {
     // Lo que se corregia era del turno que cerro: no pasa al nuevo ni queda como su borrador.
+    const written = textNow.current.trim()
+    setMissed(editing && written !== '' && written !== lastSent ? written : null)
     if (editing) {
       textNow.current = ''
       setText('')
@@ -145,9 +149,10 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
   // Mientras se corrige, la mesa espera: lo decide el servidor, que lo sabe por
   // este aviso. Se renueva porque caduca solo (pestaña cerrada, sin red).
   const correctingRef = useRef(onCorrecting)
+  const editingTurn = useRef<number | null>(null)
   correctingRef.current = onCorrecting
   useEffect(() => {
-    if (!editing || openTurn === null) return
+    if (!editing || openTurn === null || editingTurn.current !== openTurn) return
     correctingRef.current(openTurn, true)
     const timer = setInterval(() => correctingRef.current(openTurn, true), 10_000)
     return () => {
@@ -207,6 +212,7 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
   }
 
   const startEdit = () => {
+    editingTurn.current = openTurn
     setText(lastSent ?? '')
     setEditing(true)
   }
@@ -346,6 +352,26 @@ export function TurnPanel({ userId, tableId, turn, progress, nameOf, busy, notic
             <Text style={styles.fortuneTitle}>{t('turnPanel.tiraTuFortuna')}</Text>
             <Text style={styles.fortuneHint}>{t('turnPanel.mantenPresionadoElDado')}</Text>
             {fortuneError ? <Text style={styles.error}>{fortuneError}</Text> : null}
+          </View>
+        </View>
+      ) : null}
+
+      {turn?.status === 'open' && missed ? (
+        <View style={styles.missed}>
+          <Text style={styles.notice}>{t('turnPanel.missed', { text: missed })}</Text>
+          <View style={styles.missedActions}>
+            {progress.canRespond ? (
+              <Button
+                label={t('turnPanel.missedUse')}
+                small
+                busy={busy}
+                onPress={() => {
+                  write(missed)
+                  setMissed(null)
+                }}
+              />
+            ) : null}
+            <Button label={t('turnPanel.missedDrop')} small onPress={() => setMissed(null)} />
           </View>
         </View>
       ) : null}
@@ -497,6 +523,8 @@ const styles = StyleSheet.create({
   status: { flex: 1, fontFamily: theme.fonts.ui, fontSize: 14, color: theme.colors.ink },
   statusNarrating: { fontFamily: theme.fonts.ui, color: theme.colors.goldBright },
   error: { fontFamily: theme.fonts.ui, fontSize: 13, color: theme.colors.danger, backgroundColor: theme.colors.warning, borderWidth: 1, borderColor: theme.colors.accentBright, borderRadius: 8, padding: 8 },
+  missed: { gap: 8 },
+  missedActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   notice: { fontFamily: theme.fonts.ui, fontSize: 13, color: theme.colors.danger },
   compose: { gap: 8 },
   dice: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },

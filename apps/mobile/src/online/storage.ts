@@ -2,7 +2,7 @@ import { parseVoiceSettings, type VoiceSettings } from '@rpg-ngn/ui-logic'
 import Constants from 'expo-constants'
 import * as SecureStore from 'expo-secure-store'
 import { createDrafts } from './drafts'
-import { isUnusableServerUrl, PUBLIC_SERVER_URL } from './server-url'
+import { isUnusableServerUrl, PUBLIC_SERVER_URL, startingServerUrl } from './server-url'
 
 /**
  * Lo que la app recuerda entre arranques: la URL del servidor, el token de
@@ -29,9 +29,8 @@ export { PUBLIC_SERVER_URL }
  * se escriba a mano manda sobre esto (lo guarda `setServerUrl`).
  */
 export function defaultServerUrl(): string {
-  const configured = process.env['EXPO_PUBLIC_API_URL']
-  if (typeof configured === 'string' && configured.trim() !== '') return configured.trim()
-  return PUBLIC_SERVER_URL
+  // Con punto, no con corchetes: Expo solo sustituye esta forma al compilar.
+  return startingServerUrl(process.env.EXPO_PUBLIC_API_URL, typeof window === 'undefined' ? undefined : window.location?.hostname)
 }
 
 /** La API en la maquina que sirve el bundle, para desarrollar en LAN. */

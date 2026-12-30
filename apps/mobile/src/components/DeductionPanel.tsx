@@ -10,11 +10,10 @@ import { Button } from './Button'
  * Persefone, 08-10), a la par de la web: la fase, tu rol, tus tareas y, en
  * una reunion, la papeleta. La logica es la de ui-logic; el diseño fino es de Gabino.
  */
-export function DeductionPanel({ view, self, nameOf, roomName, busy, onVote }: { view: DeductionView; self: string | null; nameOf: (id: string) => string; roomName: (id: string) => string; busy: boolean; onVote: (target: string | null) => void }) {
+export function DeductionPanel({ view, nameOf, roomName }: { view: DeductionView; nameOf: (id: string) => string; roomName: (id: string) => string }) {
   const role = deductionRole(view)
   const tasks = deductionTasks(view, roomName)
   const alerts = deductionAlerts(view, nameOf, roomName)
-  const ballot = deductionBallot(view, nameOf, self)
   const said = deductionSaid(view, nameOf)
   return (
     <View style={[styles.panel, role?.tone === 'ghost' ? styles.ghost : null]} accessibilityLabel={deductionHeader(view)}>
@@ -51,23 +50,28 @@ export function DeductionPanel({ view, self, nameOf, roomName, busy, onVote }: {
           ))}
         </View>
       ) : null}
-      {ballot ? (
-        <View style={styles.section}>
-          <Text style={styles.label}>{t('deduction.vote')}</Text>
-          {ballot.canVote ? (
-            <View style={styles.options}>
-              {ballot.options.map((option) => (
-                <Button key={option.id} small primary={option.chosen} disabled={busy} label={option.label} onPress={() => onVote(option.id)} />
-              ))}
-              <Button small primary={ballot.skipChosen} disabled={busy} label={t('deduction.skip')} onPress={() => onVote(null)} />
-            </View>
-          ) : (
-            <Text style={styles.text}>{t('deduction.ghostNoVote')}</Text>
-          )}
-          {ballot.current ? <Text style={styles.text}>{ballot.current}</Text> : null}
-          <Text style={styles.dim}>{ballot.waiting}</Text>
+    </View>
+  )
+}
+
+/** La papeleta, junto al cuadro de respuesta, como en la web: arriba del relato quedaba fuera de la vista. */
+export function DeductionBallot({ view, self, nameOf, busy, onVote }: { view: DeductionView; self: string | null; nameOf: (id: string) => string; busy: boolean; onVote: (target: string | null) => void }) {
+  const ballot = deductionBallot(view, nameOf, self)
+  if (!ballot) return null
+  return (
+    <View style={styles.ballot}>
+      <Text style={styles.label}>{t('deduction.vote')}</Text>
+      {ballot.canVote ? (
+        <View style={styles.options}>
+          {ballot.options.map((option) => (
+            <Button key={option.id} small primary={option.chosen} disabled={busy} label={option.label} onPress={() => onVote(option.id)} />
+          ))}
+          <Button small primary={ballot.skipChosen} disabled={busy} label={t('deduction.skip')} onPress={() => onVote(null)} />
         </View>
-      ) : null}
+      ) : (
+        <Text style={styles.text}>{t('deduction.ghostNoVote')}</Text>
+      )}
+      {ballot.current ? <Text style={styles.text}>{ballot.current}</Text> : null}
     </View>
   )
 }
@@ -79,8 +83,8 @@ const styles = StyleSheet.create({
   label: { fontFamily: theme.fonts.uiSemiBold, fontSize: 11, letterSpacing: 1.3, textTransform: 'uppercase', color: theme.colors.goldBright },
   host: { color: theme.colors.danger },
   text: { fontFamily: theme.fonts.serif, fontSize: 15, lineHeight: 21, color: theme.colors.ink },
-  dim: { fontFamily: theme.fonts.serif, fontSize: 14, color: theme.colors.inkDim },
   done: { textDecorationLine: 'line-through', color: theme.colors.inkDim },
   section: { gap: 4, marginTop: 4 },
+  ballot: { gap: 8, paddingHorizontal: 12, paddingTop: 10, backgroundColor: theme.colors.surface },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 })
