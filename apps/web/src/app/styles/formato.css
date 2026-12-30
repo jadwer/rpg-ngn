@@ -1,0 +1,66 @@
+/* El formato de un mundo (/mundos/formato). Sobre .legal, que ya da la medida
+   de lectura: solo los ejemplos, las listas de campos y el indice. */
+.formato .marca {
+  margin: 0;
+  color: var(--ink-dim);
+}
+.formato h2 {
+  scroll-margin-top: 16px;
+}
+.formato code {
+  font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+.formato .ejemplo {
+  margin: 0.8rem 0 1.2rem;
+}
+.formato .ejemplo figcaption {
+  margin-bottom: 6px;
+  color: var(--ink-dim);
+}
+.formato .ejemplo pre {
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  line-height: 1.5;
+}
+.formato .ejemplo pre:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.formato .ejemplo pre code {
+  overflow-wrap: normal;
+}
+.formato .campos {
+  margin: 0 0 1.2rem;
+}
+.formato .campos > div {
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.formato .campos dt {
+  color: var(--ink);
+}
+.formato .campos dd {
+  margin: 2px 0 0;
+  line-height: 1.6;
+}
+.formato .indice ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.formato .indice li {
+  margin: 0;
+}
+.formato .indice a {
+  display: inline-block;
+  padding: 8px 0;
+}

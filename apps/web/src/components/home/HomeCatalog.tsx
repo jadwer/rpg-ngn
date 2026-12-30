@@ -8,8 +8,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { WEB_HEADER, useSession } from '../../lib/session'
 import { Isotipo } from '../Brand'
 
-const SPEC = 'https://github.com/jadwer/rpg-ngn/blob/dev/docs/05-content-pack-spec.md'
-
 /** Mundos que caben en la fila de destacados antes de "Crea tu propio mundo". */
 const FILA = 4
 
@@ -115,7 +113,7 @@ export function HomeCatalog() {
               </div>
             ),
           )}
-          <a className="mundo propio" href={SPEC} target="_blank" rel="noreferrer">
+          <Link className="mundo propio" href="/mundos/formato">
             <Isotipo mini height={64} />
             <h3>{t('catalogHome.creaTuPropioMundo')}</h3>
             <p>{t('catalogHome.unMundoEsUn')}</p>
@@ -123,7 +121,7 @@ export function HomeCatalog() {
               <li>{t('catalogHome.sinLimites')}</li>
               <li>{t('catalogHome.tuHistoria')}</li>
             </ul>
-          </a>
+          </Link>
         </div>
       </section>
 
