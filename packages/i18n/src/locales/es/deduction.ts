@@ -6,6 +6,7 @@ export const deduction = {
   talkHint: 'Digan en voz alta qué vieron y de quién sospechan. En el turno que viene se vota.',
   said: 'Lo que se dijo',
   tasks: 'Tareas {{done}} de {{total}}',
+  tasksSpent: 'Ya no quedan tareas pendientes: la tripulación solo puede ganar sellando al Huésped.',
   aliveCount: '{{count}} con vida',
   youAreCrew: 'Eres tripulante',
   youAreHost: 'Eres el Huésped',

@@ -278,7 +278,8 @@ export interface DeductionView {
   phase: 'accion' | 'debate' | 'reunion'
   players: string[]
   alive: string[]
-  tasks: { done: number; total: number }
+  /** `spent`: no queda ninguna pendiente y la partida sigue, porque la ultima se fue con quien murio. */
+  tasks: { done: number; total: number; spent?: boolean }
   bodies: Array<{ who: string; room: string }>
   sabotage: { kind: 'luces' | 'reactor' } | null
   lastEjected: { who: string | null; role?: 'tripulante' | 'huesped' } | null

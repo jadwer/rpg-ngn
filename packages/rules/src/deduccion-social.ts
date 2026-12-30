@@ -46,7 +46,8 @@ export const MEETING_EVERY = 2
  * el mundo con el effect `rules`; una partida sin el sigue con las de antes.
  * - La reunion son dos turnos: en uno se habla y en el siguiente se vota.
  * - El reactor no se puede sabotear hasta que termina la primera reunion.
- * - Lo que un muerto dejo sin hacer deja de contar.
+ * - Lo que un muerto dejo sin hacer deja de contar, pero su muerte no gana la
+ *   partida: por tareas solo se gana cuando un vivo termina la ultima.
  * - Con 5 o 6 jugadores, cinco tareas por cabeza; con 4, tres.
  */
 export const RULES = 2
@@ -102,9 +103,15 @@ export function tasksProgress(world: WorldState): { done: number; total: number 
   return { done, total }
 }
 
+function tasksComplete(world: WorldState): boolean {
+  const { done, total } = tasksProgress(world)
+  return total > 0 && done === total
+}
+
 /**
  * Quien gana, si alguien ya gano. Orden de la seccion 2 del diseño: sin
- * Huespedes gana la tripulacion; con las tareas completas tambien; con el
+ * Huespedes gana la tripulacion; con las tareas completas tambien (con las
+ * reglas nuevas, solo si la ultima la termino un vivo); con el
  * Huesped en paridad o el reactor perdido, gana el. `lastTurn` dice si era
  * el ultimo turno de la sesion: sin ganador, gana el Huesped (se acabo el aire).
  */
@@ -115,8 +122,7 @@ export function verdict(world: WorldState, lastTurn = false): DeductionRole | nu
   const hosts = alive.filter((id) => roleOf(world, id) === 'huesped').length
   const crew = alive.length - hosts
   if (hosts === 0) return 'tripulante'
-  const { done, total } = tasksProgress(world)
-  if (total > 0 && done === total) return 'tripulante'
+  if (newRules(world) ? deductionOf(world).tasksWon : tasksComplete(world)) return 'tripulante'
   if (hosts >= crew || deductionOf(world).reactorLost) return 'huesped'
   return lastTurn ? 'huesped' : null
 }
@@ -230,7 +236,9 @@ export const deduccionSocial: Ruleset = {
         if (roomOf(world, who) !== task.room) throw new Error(`${event.id}: ${who} no esta en ${task.room} para hacer ${taskId}`)
         // El Huesped finge: su tarea no cuenta ni falla.
         if (roleOf(world, who) === 'huesped') return world
-        return setCustom(world, who, { tasks: tasks.map((t) => (t.id === taskId ? { ...t, done: true } : t)) })
+        const next = setCustom(world, who, { tasks: tasks.map((t) => (t.id === taskId ? { ...t, done: true } : t)) })
+        // Repetir una hecha no cuenta: si la ultima pendiente se fue con un muerto, ya no hay ultima que terminar.
+        return newRules(world) && !task.done && isAlive(world, who) && tasksComplete(next) ? setDeduction(next, { tasksWon: true }) : next
       }
       case 'kill': {
         const who = ref(effect['who'], 'who', event)

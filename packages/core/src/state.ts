@@ -86,6 +86,8 @@ export interface DeductionState {
   rules?: number
   /** La reunion ya hablo y falta votar (reglas 2: un turno para cada cosa). */
   talked?: boolean
+  /** Un tripulante vivo termino la ultima tarea pendiente. */
+  tasksWon?: boolean
   /** Reuniones terminadas (reglas 2: el reactor espera a la primera). */
   meetings?: number
 }

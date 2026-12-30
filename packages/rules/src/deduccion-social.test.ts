@@ -192,6 +192,35 @@ describe('deduccion-social, reglas 2', () => {
     expect(tasksProgress(world)).toEqual({ done: 1, total: 2 })
   })
 
+  it('por tareas solo se gana cuando un vivo termina la ultima, no cuando muere quien la tenia', () => {
+    const done = (w: WorldState, who: string) => apply(at(w, who, 'electrico'), { op: 'task_done', who: `character:${who}`, task: `${who}-1` })
+    const crew = ['cocina', 'medica', 'novato', 'reactor']
+    const almost = crew.slice(1).reduce(done, fresh())
+    expect(verdict(almost)).toBeNull()
+
+    // La termina un vivo, y nadie se la quita aunque despues muera.
+    const won = done(almost, 'cocina')
+    expect(verdict(won)).toBe('tripulante')
+    expect(verdict(apply(at(won, 'seguridad', 'electrico'), { op: 'kill', who: 'character:seguridad', target: 'character:cocina' }))).toBe('tripulante')
+
+    // Muere quien la tenia: no queda ninguna pendiente y la partida sigue.
+    const dead = apply(at(at(almost, 'cocina', 'electrico'), 'seguridad', 'electrico'), { op: 'kill', who: 'character:seguridad', target: 'character:cocina' })
+    expect(tasksProgress(dead)).toEqual({ done: 3, total: 3 })
+    expect(verdict(dead)).toBeNull()
+    expect(verdict(done(dead, 'medica'))).toBeNull()
+
+    // Sellar a quien la tenia tampoco gana.
+    let sealed = apply(apply(almost, { op: 'button', who: 'character:reactor' }), { op: 'talk' })
+    for (const voter of ['medica', 'novato', 'reactor']) sealed = apply(sealed, { op: 'vote', who: `character:${voter}`, target: 'character:cocina' })
+    expect(verdict(apply(sealed, { op: 'tally' }))).toBeNull()
+
+    // Muere otro con tareas pendientes y un vivo termina la ultima que queda.
+    let rest = done(done(fresh(), 'medica'), 'novato')
+    rest = apply(at(at(rest, 'cocina', 'electrico'), 'seguridad', 'electrico'), { op: 'kill', who: 'character:seguridad', target: 'character:cocina' })
+    expect(verdict(rest)).toBeNull()
+    expect(verdict(done(rest, 'reactor'))).toBe('tripulante')
+  })
+
   it('una partida repartida antes sigue con sus reglas', () => {
     let world = apply(table(), { op: 'sabotage', who: 'character:seguridad', kind: 'reactor' })
     world = apply(world, { op: 'kill', who: 'character:seguridad', target: 'character:cocina' })

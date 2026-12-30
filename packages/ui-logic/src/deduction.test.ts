@@ -35,6 +35,8 @@ describe('deduccion social en la mesa', () => {
     expect(deductionRoomName(named, 'medica')).toBe('Médica')
     expect(deductionRoomName(named, 'sala-comun')).toBe('Sala comun')
     expect(deductionAlerts(view({ sabotage: { kind: 'reactor' }, bodies: [{ who: 'calder', room: 'plaza' }] }), name, room)).toEqual(['Sabotaje: el reactor se sobrecarga', 'Cuerpos encontrados: Calder (La plaza)'])
+    expect(deductionAlerts(view({ tasks: { done: 4, total: 4, spent: true } }), name, room)).toEqual(['Ya no quedan tareas pendientes: la tripulación solo puede ganar sellando al Huésped.'])
+    expect(deductionAlerts(view({ tasks: { done: 4, total: 4 } }), name, room)).toEqual([])
   })
 
   it('la papeleta: vivos menos uno mismo, el voto actual, los fantasmas no votan; fuera de reunion no hay', () => {

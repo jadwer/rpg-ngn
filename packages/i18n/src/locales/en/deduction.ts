@@ -6,6 +6,7 @@ export const deduction = {
   talkHint: 'Say out loud what you saw and who you suspect. The vote is on the next turn.',
   said: 'What was said',
   tasks: 'Tasks {{done}} of {{total}}',
+  tasksSpent: 'There are no tasks left to do: the crew can only win by sealing out the Guest.',
   aliveCount: '{{count}} alive',
   youAreCrew: 'You are crew',
   youAreHost: 'You are the Guest',

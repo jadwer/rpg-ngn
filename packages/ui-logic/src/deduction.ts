@@ -38,9 +38,10 @@ export function deductionRoomName(view: DeductionView | null | undefined, id: st
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
-/** Avisos publicos: sabotaje activo y cuerpos encontrados. */
+/** Avisos publicos: tareas agotadas, sabotaje activo y cuerpos encontrados. */
 export function deductionAlerts(view: DeductionView, name: (id: string) => string, roomName: (id: string) => string): string[] {
   const alerts: string[] = []
+  if (view.tasks.spent) alerts.push(t('deduction.tasksSpent'))
   if (view.sabotage) alerts.push(view.sabotage.kind === 'reactor' ? t('deduction.sabotageReactor') : t('deduction.sabotageLights'))
   if (view.bodies.length) alerts.push(`${t('deduction.bodies')}: ${view.bodies.map((b) => `${name(b.who)} (${roomName(b.room)})`).join(', ')}`)
   return alerts
