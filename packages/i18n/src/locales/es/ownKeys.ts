@@ -3,6 +3,7 @@ export const ownKeys = {
   tuPropiaClaveDe: 'Tu propia clave de IA',
   siPonesTuClave: 'Si pones tu clave, tus mesas narran con ella y no gastan del cupo gratuito: le pagas los tokens directamente al proveedor. La clave se guarda cifrada y no vuelve a mostrarse.',
   cargando: 'Cargando…',
+  probarOtraVez: 'Probar otra vez',
   quitar: 'Quitar',
   clave: 'Clave',
   cancelar: 'Cancelar',

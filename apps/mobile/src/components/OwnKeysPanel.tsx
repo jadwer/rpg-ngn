@@ -56,6 +56,21 @@ export function OwnKeysPanel({ client, onUnauthorized }: Props) {
     }
   }
 
+  const retry = async (preset: string) => {
+    setBusy(true)
+    setNotice(null)
+    try {
+      const { keys: actualizadas, message } = await client.retryOwnKey(preset)
+      setKeys(actualizadas)
+      setNotice({ ok: true, text: message })
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.isUnauthorized) onUnauthorized()
+      else setNotice({ ok: false, text: caught instanceof Error ? caught.message : String(caught) })
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const remove = (key: OwnKey) => {
     Alert.alert(t('mobile.ownKeysPanel.quitarLaClave'), removeOwnKeyWarning(key), [
       { text: t('ownKeys.cancelar'), style: 'cancel' },
@@ -119,6 +134,7 @@ export function OwnKeysPanel({ client, onUnauthorized }: Props) {
               </>
             ) : (
               <View style={styles.actions}>
+                {key.failure ? <Button label={t('ownKeys.probarOtraVez')} primary busy={busy} disabled={busy} onPress={() => void retry(key.preset)} /> : null}
                 <Button
                   label={key.configured ? t('play.changeKey') : t('play.addMyKey')}
                   disabled={busy}

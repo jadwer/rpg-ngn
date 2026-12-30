@@ -22,6 +22,10 @@ describe('own-key', () => {
   it('sabe si el usuario ya trajo alguna clave', () => {
     expect(hasOwnKey([sin, { ...sin, preset: 'openai' }])).toBe(false)
     expect(hasOwnKey([sin, con])).toBe(true)
+    // Con la que fallo, las mesas ya gastan turnos.
+    expect(hasOwnKey([{ ...con, failure: 'auth' }])).toBe(false)
+    expect(ownKeyStatus({ ...con, failure: 'auth' })).toContain('no aceptó tu clave terminada en 9999')
+    expect(ownKeyStatus({ ...con, failure: 'credit' })).toContain('sin saldo')
   })
 
   it('rechaza lo que obviamente no es una clave, sin adivinar el formato de cada proveedor', () => {

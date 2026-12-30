@@ -37,6 +37,8 @@ export const account: Messages<typeof es> = {
     endingIn: ' ending in {{hint}}',
     model: ', model {{model}}',
     saved: 'Key saved{{ending}}{{model}}. Your tables use it and spend no quota.',
+    failed: 'The provider did not accept your key{{ending}}. Your tables go on with your turns. Change it, or try it again if you already fixed it with the provider.',
+    failedCredit: 'Your key{{ending}} ran out of credit with the provider. Your tables go on with your turns. Add credit with the provider and try it again.',
     empty: 'Write your key.',
     tooShort: 'That key is too short.',
     spaces: 'The key must not contain spaces or line breaks.',

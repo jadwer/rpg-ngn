@@ -5,6 +5,7 @@ export const ownKeys: Messages<typeof es> = {
   tuPropiaClaveDe: 'Your own AI key',
   siPonesTuClave: 'If you add your key, your tables narrate with it and spend none of the free quota: you pay the tokens straight to the provider. The key is stored encrypted and is never shown again.',
   cargando: 'Loading…',
+  probarOtraVez: 'Try again',
   quitar: 'Remove',
   clave: 'Key',
   cancelar: 'Cancel',

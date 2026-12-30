@@ -194,6 +194,8 @@ export function countdown({ turn, progress, startedAt, now, seconds = COUNTDOWN_
   const waiting = { ...none, held: resumable, heldByName, correcting, mine: own != null && (turn.correcting ?? []).some((p) => p.characterId === own), resumable }
   if (!progress.complete || !turn.completedAt || startedAt === null) return waiting
   if (turn.held) return { ...waiting, held: true }
+  // El GM fallo y el turno se reabrio completo: se vuelve a cerrar a mano. Contar otra vez dejaba la pantalla en 0 para siempre.
+  if (turn.error) return waiting
   const elapsed = Math.max(0, (now - startedAt) / 1000)
   return { active: true, remaining: Math.max(0, Math.ceil(seconds - elapsed)), held: false, heldByName: null, correcting: [], mine: false, resumable: false }
 }

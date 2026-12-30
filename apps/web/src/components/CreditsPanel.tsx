@@ -2,7 +2,7 @@
 
 import { language, t } from '@rpg-ngn/i18n'
 import { ApiError, type ApiClient, type AwaitingPurchase, type CreditBalance, type CreditPack } from '@rpg-ngn/api-client'
-import { balanceText, bucketText, buyablePacks, comingSoonPacks, lowBalance, packCharge, packDescription, packName, packPrice, packValue, purchaseBlessing } from '@rpg-ngn/ui-logic'
+import { balanceText, bucketText, buyablePacks, comingSoonPacks, lowBalance, packCharge, packDescription, packName, packPrice, packValue, purchaseBlessing, hasOwnKey } from '@rpg-ngn/ui-logic'
 import { Elements } from '@stripe/react-stripe-js'
 import { type Stripe } from '@stripe/stripe-js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -43,7 +43,7 @@ export function CreditsPanel({ client, unauthorized }: { client: ApiClient; unau
       setAwaiting(await client.awaitingPurchases().catch(() => []))
       // Con clave propia el cupo no se gasta: el saldo se cuenta igual pero no
       // se anuncia como el limite de lo que puede jugar.
-      setOwnKey((await client.listOwnKeys().catch(() => [])).some((k) => k.configured))
+      setOwnKey(hasOwnKey(await client.listOwnKeys().catch(() => [])))
       // La clave la manda la API: cambiar de cuenta de Stripe no obliga a
       // reconstruir la web.
       if (publishableKey) setStripePromise((actual) => actual ?? stripeFor(publishableKey))

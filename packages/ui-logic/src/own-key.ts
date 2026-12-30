@@ -30,14 +30,15 @@ export function ownKeyLabel(key: OwnKey): string {
  */
 export function ownKeyStatus(key: OwnKey): string {
   if (!key.configured) return t('account.ownKey.none')
+  if (key.failure) return t(key.failure === 'credit' ? 'account.ownKey.failedCredit' : 'account.ownKey.failed', { ending: key.hint ? t('account.ownKey.endingIn', { hint: key.hint }) : '' })
   const cola = key.hint ? t('account.ownKey.endingIn', { hint: key.hint }) : ''
   const modelo = key.model ? t('account.ownKey.model', { model: key.model }) : ''
   return t('account.ownKey.saved', { ending: cola, model: modelo })
 }
 
-/** Si ya hay alguna clave propia puesta. */
+/** Si ya hay alguna clave propia puesta y sirviendo: con la que fallo, las mesas gastan turnos. */
 export function hasOwnKey(keys: readonly OwnKey[]): boolean {
-  return keys.some((k) => k.configured)
+  return keys.some((k) => k.configured && !k.failure)
 }
 
 /**

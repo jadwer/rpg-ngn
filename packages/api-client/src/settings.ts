@@ -50,6 +50,8 @@ export interface OwnKey {
   /** Modelo propio, si eligio uno distinto al del preset. */
   model: string | null
   verifiedAt: string | null
+  /** El proveedor la rechazo jugando: `auth` o `credit` (sin saldo). Las mesas siguen con los turnos. Las API de antes no lo mandan. */
+  failure?: string | null | undefined
 }
 
 /** Un pack que el servidor puede jugar; se elige al crear la mesa. */
@@ -373,6 +375,8 @@ export interface SettingsApi {
   listOwnKeys(): Promise<OwnKey[]>
   /** Guarda la clave del usuario; el servidor la comprueba antes (422 si el proveedor la rechaza). */
   saveOwnKey(preset: string, credential: string, model?: string | null): Promise<{ keys: OwnKey[]; message: string }>
+  /** Prueba otra vez la clave guardada que habia fallado (422 si sigue sin servir). */
+  retryOwnKey(preset: string): Promise<{ keys: OwnKey[]; message: string }>
   /** Quita la clave: las mesas vuelven al GM del servidor. */
   deleteOwnKey(preset: string): Promise<{ keys: OwnKey[]; message: string }>
   /** Solo el anfitrion; 422 si el preset no esta configurado, 502 si el engine no responde. */
@@ -551,6 +555,11 @@ export function settingsApi(request: Request): SettingsApi {
         method: 'PUT',
         body: model ? { preset, credential, model } : { preset, credential },
       })
+      return { keys: data.data, message: data.meta.message }
+    },
+
+    async retryOwnKey(preset) {
+      const { data } = await request<{ data: OwnKey[]; meta: { message: string } }>(`/api/v1/profile/keys/${encodeURIComponent(preset)}/retry`, { method: 'POST' })
       return { keys: data.data, message: data.meta.message }
     },
 

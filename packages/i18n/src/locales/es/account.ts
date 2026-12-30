@@ -35,6 +35,8 @@ export const account = {
     endingIn: ' terminada en {{hint}}',
     model: ', modelo {{model}}',
     saved: 'Clave guardada{{ending}}{{model}}. Tus mesas la usan y no gastan cupo.',
+    failed: 'El proveedor no aceptó tu clave{{ending}}. Tus mesas siguen con tus turnos. Cámbiala, o pruébala otra vez si ya la arreglaste con el proveedor.',
+    failedCredit: 'Tu clave{{ending}} se quedó sin saldo con el proveedor. Tus mesas siguen con tus turnos. Recárgala con el proveedor y pruébala otra vez.',
     empty: 'Escribe tu clave.',
     tooShort: 'Esa clave es demasiado corta.',
     spaces: 'La clave no debe llevar espacios ni saltos de línea.',

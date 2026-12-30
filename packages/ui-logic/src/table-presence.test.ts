@@ -72,6 +72,8 @@ describe('countdown', () => {
     expect(at(t0, { ...complete, completedAt: null }).active).toBe(false)
     expect(at(t0, complete, null).active).toBe(false)
     expect(countdown({ turn: null, progress, startedAt: t0, now: t0 }).active).toBe(false)
+    // El GM fallo y el turno se reabrio con todos dentro: se cierra a mano, no se queda en 0.
+    expect(at(t0 + 60_000, { ...complete, error: 'El GM no pudo narrar.' })).toMatchObject({ active: false, held: false })
   })
 
   it('en espera se detiene y dice quien la pidio', () => {

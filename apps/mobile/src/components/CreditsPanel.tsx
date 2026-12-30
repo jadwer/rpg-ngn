@@ -1,6 +1,6 @@
 import { ApiError, type ApiClient, type CreditBalance, type CreditPack } from '@rpg-ngn/api-client'
 import { t } from '@rpg-ngn/i18n'
-import { balanceText, bucketText, lowBalance } from '@rpg-ngn/ui-logic'
+import { balanceText, bucketText, lowBalance, hasOwnKey } from '@rpg-ngn/ui-logic'
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { theme } from '../theme'
@@ -30,7 +30,7 @@ export function CreditsPanel({ client, onUnauthorized }: Props) {
   const load = useCallback(() => {
     // Con clave propia el cupo no se gasta y no se anuncia como su limite.
     void client.listOwnKeys().then(
-      (keys) => setOwnKey(keys.some((k) => k.configured)),
+      (keys) => setOwnKey(hasOwnKey(keys)),
       () => undefined,
     )
     void client.listCredits().then(

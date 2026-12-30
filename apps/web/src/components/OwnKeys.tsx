@@ -68,6 +68,22 @@ export function OwnKeys({ client, unauthorized }: { client: ApiClient; unauthori
     }
   }
 
+  async function retry(preset: string) {
+    setBusy(true)
+    setError(null)
+    setNotice(null)
+    try {
+      const { keys: actualizadas, message } = await client.retryOwnKey(preset)
+      setKeys(actualizadas)
+      setNotice(message)
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) return unauthorized()
+      setError(e instanceof ApiError ? e.message : t('play.keySaveFailed'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function remove(key: OwnKey) {
     if (!window.confirm(removeOwnKeyWarning(key))) return
     setBusy(true)
@@ -105,7 +121,7 @@ export function OwnKeys({ client, unauthorized }: { client: ApiClient; unauthori
               </button>
             ) : null}
           </div>
-          <p className="hint" style={{ margin: 0 }}>
+          <p className={key.failure ? 'error' : 'hint'} style={{ margin: 0 }}>
             {ownKeyStatus(key)}
           </p>
 
@@ -141,6 +157,11 @@ export function OwnKeys({ client, unauthorized }: { client: ApiClient; unauthori
             </div>
           ) : (
             <div className="row">
+              {key.failure ? (
+                <button type="button" className="btn primary" onClick={() => void retry(key.preset)} disabled={busy}>
+                  {busy ? t('play.checking') : t('ownKeys.probarOtraVez')}
+                </button>
+              ) : null}
               <button type="button" className="btn" onClick={() => open(key.preset)} disabled={busy}>
                 {key.configured ? t('play.changeKey') : t('play.addMyKey')}
               </button>
