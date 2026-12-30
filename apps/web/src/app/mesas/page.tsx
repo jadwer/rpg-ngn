@@ -233,7 +233,7 @@ function Tables({ client, user, unauthorized }: { client: ApiClient; user: Store
                 <div className="botones">
                   <Link href={`/mesas/${table.id}`} className="btn primary">
                     <ShellIcon name="jugar" />
-                    {neverPlayed(table) ? t('tablesPage.entrar') : t('tablesPage.continuar')}
+                    {neverPlayed(table) ? t('tablesPage.abrirMesa') : t('tablesPage.continuar')}
                   </Link>
                   <details className="opciones" onToggle={(e) => {
                       // Se lee antes: dentro del setState el evento ya no tiene currentTarget (y la pagina se caia, 02-10).

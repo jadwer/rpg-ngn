@@ -179,7 +179,7 @@ export function TablesScreen({ client, user, tables, loading, error, pack, packs
                   {wide ? null : avatars}
                   <Pressable onPress={() => onOpen(table)} style={({ pressed }) => [styles.continue, pressed && styles.pressed]} accessibilityRole="button">
                     <Icon d={ICON.play} size={14} color="#ffffff" />
-                    <Text style={styles.continueText}>{neverPlayed(table) ? t('tablesPage.entrar') : t('tablesPage.continuar')}</Text>
+                    <Text style={styles.continueText}>{neverPlayed(table) ? t('tablesPage.abrirMesa') : t('tablesPage.continuar')}</Text>
                   </Pressable>
                   <Pressable onPress={() => setOptions((v) => (v === table.id ? null : table.id))} style={({ pressed }) => [styles.dots, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={t('mobile.tablesScreen.opcionesDeLaMesa')}>
                     <Icon d={ICON.dots} size={20} color={theme.colors.ink} strokeWidth={3} />

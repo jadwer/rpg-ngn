@@ -11,7 +11,7 @@ export const tablesPage: Messages<typeof es> = {
   buscandoTusMesas: 'Looking for your tables…',
   estaMesaNoTiene: 'This table has no campaign yet.',
   continuar: 'Continue',
-  entrar: 'Open',
+  abrirMesa: 'Open',
   opciones: 'Options',
   httpsAdastramentisComUnirse: 'https://adastramentis.com/unirse/…',
   enlaceDeInvitacion: 'Invitation link',

@@ -14,6 +14,9 @@ const platformImports = [
   { group: ['next', 'next/*', 'expo', 'expo-*', 'expo/*'], message: 'packages/* no importa Next ni Expo.' },
 ]
 
+/** /mundos/formato se escribe entera una vez por idioma, con ejemplos que se copian: no pasa por t(). */
+const worldFormat = ['apps/web/src/components/world-format/WorldFormat{Es,En}.tsx', 'apps/web/src/lib/world-format.ts']
+
 const rpg = { rules: { 'visible-text': visibleText, 'visible-sentence': visibleSentence } }
 
 export default tseslint.config(
@@ -30,9 +33,9 @@ export default tseslint.config(
     },
   },
   {
-    // Los tres archivos con metadatos para buscadores y el manifiesto son estaticos: Next los arma sin saber quien mira.
+    // Los archivos con metadatos para buscadores y el manifiesto son estaticos: Next los arma sin saber quien mira.
     files: ['apps/web/src/**/*.{ts,tsx}', 'packages/{api-client,ui-logic}/src/**/*.ts'],
-    ignores: ['**/*.test.ts', 'apps/web/src/generated/**', 'apps/web/src/app/{terminos,privacidad}/**', 'apps/web/src/app/{layout,guia/page}.tsx', 'apps/web/src/app/manifest.ts'],
+    ignores: ['**/*.test.ts', 'apps/web/src/generated/**', 'apps/web/src/app/{terminos,privacidad}/**', 'apps/web/src/app/{layout,guia/page,mundos/formato/page}.tsx', 'apps/web/src/app/manifest.ts', ...worldFormat],
     plugins: { rpg },
     rules: {
       'rpg/visible-sentence': ['error', { allow: ['Ad Astra Mentis', 'Bearer …', 'Anthropic (Claude)'] }],
@@ -41,7 +44,7 @@ export default tseslint.config(
   {
     // Los textos legales van solo en español: esa es la version que obliga.
     files: ['apps/web/src/**/*.tsx'],
-    ignores: ['apps/web/src/app/terminos/**', 'apps/web/src/app/privacidad/**'],
+    ignores: ['apps/web/src/app/terminos/**', 'apps/web/src/app/privacidad/**', ...worldFormat],
     plugins: { rpg },
     rules: {
       'rpg/visible-text': ['error', { allow: ['Ad Astra Mentis', 'Worlds born from imagination', 'Docs', 'GitHub'] }],
