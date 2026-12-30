@@ -9,10 +9,12 @@ import { Button } from '../../components/Button'
 import { CharacterPicker } from '../../components/CharacterPicker'
 import { GmSettingsPanel } from '../../components/GmSettingsPanel'
 import { Field } from '../../components/Field'
+import { InviteLink } from '../../components/InviteLink'
 import { InvitePanel } from '../../components/InvitePanel'
 import { PageHeader } from '../../components/PageHeader'
 import { Panel } from '../../components/Panel'
 import { RadioRow } from '../../components/RadioRow'
+import { VerifyEmailNotice } from '../../components/VerifyEmailNotice'
 import { WorldOption } from '../../components/WorldOption'
 import type { StoredUser } from '../../online/storage'
 import { PACK_OPTION } from '../../pack/offline'
@@ -38,7 +40,8 @@ interface Props {
  */
 export function NewTableScreen({ client, user, pack, onBack, onOpen, onUnauthorized, initialPackId }: Props) {
   const [name, setName] = useState('')
-  const [characterId, setCharacterId] = useState<string | null>(null)
+  // undefined: falta elegir. "Sin personaje" (null) se elige, no viene puesto.
+  const [characterId, setCharacterId] = useState<string | null | undefined>(undefined)
   const [premise, setPremise] = useState('')
   const [presets, setPresets] = useState<GmPreset[]>([])
   const [ownKeys, setOwnKeys] = useState<string[]>([])
@@ -63,23 +66,27 @@ export function NewTableScreen({ client, user, pack, onBack, onOpen, onUnauthori
   // La app lleva el pack piloto dentro para pintar retratos y fichas sin red.
   // De cualquier otro pack, los personajes y sus retratos los da la API.
   const bundled = packId === PACK_OPTION.id
-  const [remoteCharacters, setRemoteCharacters] = useState<PackCharacter[]>([])
+  // null mientras llegan; vacio si el mundo no trae o no se pudieron pedir.
+  const [remoteCharacters, setRemoteCharacters] = useState<PackCharacter[] | null>(null)
   const remotePickables = useMemo(
-    () => remoteCharacters.map((c) => ({ id: c.id, name: c.name, race: c.race, class: c.characterClass, roles: c.roles, portraitUri: portraitUri(client.baseUrl, option?.id ?? '', c.portrait) })),
+    () => (remoteCharacters ?? []).map((c) => ({ id: c.id, name: c.name, race: c.race, class: c.characterClass, roles: c.roles, portraitUri: portraitUri(client.baseUrl, option?.id ?? '', c.portrait) })),
     [remoteCharacters, client.baseUrl, option?.id],
   )
+  const loadingCharacters = !bundled && option !== null && remoteCharacters === null
+  const canPick = bundled ? characters.length > 0 : remotePickables.length > 0
+  const missingCharacter = canPick && characterId === undefined
 
   useEffect(() => {
-    if (!option || bundled) {
-      setRemoteCharacters([])
-      return
-    }
+    setRemoteCharacters(null)
+    if (!option || bundled) return
     let alive = true
     void client.listPackCharacters(option.id, option.version).then(
       (result) => {
         if (alive) setRemoteCharacters(result)
       },
-      () => undefined,
+      () => {
+        if (alive) setRemoteCharacters([])
+      },
     )
     return () => {
       alive = false
@@ -121,6 +128,12 @@ export function NewTableScreen({ client, user, pack, onBack, onOpen, onUnauthori
       alive = false
     }
   }, [client])
+
+  // Los personajes son de cada mundo: al cambiarlo se vuelve a elegir.
+  const chooseWorld = (id: string) => {
+    if (id !== packId) setCharacterId(undefined)
+    setPackId(id)
+  }
 
   const submit = async () => {
     setBusy(true)
@@ -165,6 +178,7 @@ export function NewTableScreen({ client, user, pack, onBack, onOpen, onUnauthori
           {created ? (
             <>
               <Text style={styles.hint}>{t('mobile.newTableScreen.invitaATusAmigos')}</Text>
+              <InviteLink client={client} tableId={created.id} tableName={created.name} />
               <Panel>
                 <InvitePanel client={client} table={created} meId={user.id} pack={created.packId === pack.manifest.id ? pack : null} onChanged={reloadCreated} onUnauthorized={onUnauthorized} />
               </Panel>
@@ -177,12 +191,13 @@ export function NewTableScreen({ client, user, pack, onBack, onOpen, onUnauthori
             </>
           ) : (
             <>
+              <VerifyEmailNotice client={client} />
               <Panel title={t('newTable.laMesa')}>
                 <Field label={t('newTable.nombre')} value={name} onChangeText={setName} hint={t('newTable.sinNombre')} placeholder={tableNamePlaceholder(option)} maxLength={120} autoFocus />
               </Panel>
               <Panel title={t('newTable.queVanAJugar')}>
                 {packs.length > 1 ? (
-                  packs.map((p) => <WorldOption key={`${p.id}@${p.version}`} world={p} baseUrl={client.baseUrl} selected={packId === p.id} onSelect={() => setPackId(p.id)} />)
+                  packs.map((p) => <WorldOption key={`${p.id}@${p.version}`} world={p} baseUrl={client.baseUrl} selected={packId === p.id} onSelect={() => chooseWorld(p.id)} />)
                 ) : (
                   <Text style={styles.value}>{option ? packOptionLabel(option) : pack.manifest.name}</Text>
                 )}
@@ -208,9 +223,9 @@ export function NewTableScreen({ client, user, pack, onBack, onOpen, onUnauthori
                   <CharacterPicker characters={characters} value={characterId} onChange={setCharacterId} allowNone />
                 ) : remotePickables.length > 0 ? (
                   <CharacterPicker characters={remotePickables} value={characterId} onChange={setCharacterId} allowNone />
-                ) : (
+                ) : loadingCharacters ? (
                   <Text style={styles.hint}>{t('newTable.cargandoLosPersonajesDel')}</Text>
-                )}
+                ) : null}
               </Panel>
               {presets.length > 0 ? (
                 <Panel title={t('newTable.directorDeJuego')}>
@@ -226,8 +241,9 @@ export function NewTableScreen({ client, user, pack, onBack, onOpen, onUnauthori
                 <Text style={styles.hint}>{t('newTable.opcionalElDirectorDe')}</Text>
               </Panel>
               {error ? <Text style={styles.error}>{error}</Text> : null}
+              {missingCharacter && !busy ? <Text style={styles.hint}>{t('newTable.eligePersonaje')}</Text> : null}
               <View style={styles.actions}>
-                <Button label={t('mobile.newTableScreen.crearMesa')} primary busy={busy} onPress={() => void submit()} />
+                <Button label={t('mobile.newTableScreen.crearMesa')} primary busy={busy} disabled={loadingCharacters || missingCharacter} onPress={() => void submit()} />
                 <Text style={styles.hint}>{t('mobile.newTableScreen.despuesPodrasProbarEl')}</Text>
               </View>
             </>

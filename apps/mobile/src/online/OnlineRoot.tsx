@@ -19,7 +19,7 @@ import { TablesScreen } from '../screens/online/TablesScreen'
 import { theme } from '../theme'
 import { PlayStoreProvider } from './play'
 import { disablePush, refreshPush } from './push'
-import { storage, type StoredUser } from './storage'
+import { drafts, storage, type StoredUser } from './storage'
 
 interface Props {
   /** El pack empaquetado en la app; se usa si coincide con el packId de la mesa. */
@@ -188,7 +188,9 @@ export function OnlineRoot({ pack, onExit, initialTab = 'mesas' }: Props) {
       const result = await client.login(email.trim(), password, DEVICE_NAME)
       await enter(client, url, result.token, result.user)
     } catch (caught) {
-      const message = caught instanceof ApiError ? caught.message : String(caught)
+      const reason = caught instanceof ApiError ? caught.message : String(caught)
+      // La misma linea ante cualquier fallo, como la web: no dice si la cuenta existe.
+      const message = (await client.needsConfirmedEmail()) ? `${reason} ${t('auth.confirmFirst')}` : reason
       setStage({ name: 'connect', notice: message })
     } finally {
       setBusy(false)
@@ -220,7 +222,7 @@ export function OnlineRoot({ pack, onExit, initialTab = 'mesas' }: Props) {
     // Los avisos de este telefono dejan de ir a esa cuenta (con su token, antes de soltarlo).
     if (client) await disablePush(client).catch(() => undefined)
     tokenRef.current = null
-    await storage.clearSession()
+    await Promise.all([storage.clearSession(), drafts.drop()])
     setSession(null)
     setTables(null)
     setStage({ name: 'connect', notice: null })
