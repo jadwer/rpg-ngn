@@ -262,7 +262,7 @@ describe('apps/engine', () => {
       chat: {
         completions: {
           async create() {
-            throw new Error(`401 Incorrect API key provided: ${KEY}`)
+            throw Object.assign(new Error(`401 Incorrect API key provided: ${KEY}`), { status: 401, code: 'invalid_api_key' })
           },
         },
       },
@@ -389,6 +389,7 @@ describe('apps/engine', () => {
       expect(error?.kind).toBe('error')
       expect(error?.kind === 'error' && error.message).toMatch(/openai\/qwen2\.5:14b falló: 401/)
       expect(error?.kind === 'error' && error.message).toContain('[credencial redactada]')
+      expect(error?.kind === 'error' && error.keyFailure).toBe('auth')
     })
 
     it('probe de anthropic y de un compatible con OpenAI, con la credencial en cabecera y nunca en la respuesta', async () => {

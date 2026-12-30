@@ -31,7 +31,7 @@ export interface ResolveDeps {
 export async function* resolveTurn(request: ResolveTurnRequest, deps: ResolveDeps): AsyncGenerator<ResolveLine> {
   const credential = request.provider.kind === 'scripted' ? undefined : request.provider.credential
   // Con la salida que el modelo alcanzo a escribir, si el fallo fue suyo: el intento que mas hace falta leer es el que no salio.
-  const fail = (error: unknown): ResolveLine => ({ kind: 'error', message: redact(error instanceof Error ? error.message : String(error), credential), ...(error instanceof GMProviderError && error.raw ? { raw: error.raw } : {}) })
+  const fail = (error: unknown): ResolveLine => ({ kind: 'error', message: redact(error instanceof Error ? error.message : String(error), credential), ...(error instanceof GMProviderError && error.raw ? { raw: error.raw } : {}), ...(error instanceof GMProviderError && error.keyFailure ? { keyFailure: error.keyFailure } : {}) })
 
   let pack: LoadedPack
   let ruleset: Ruleset

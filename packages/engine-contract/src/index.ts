@@ -573,8 +573,8 @@ export const ResolveLine = z.discriminatedUnion('kind', [
      */
     diagnostics: TurnDiagnostics.optional(),
   }),
-  /** `raw`: lo que el modelo alcanzo a escribir antes del fallo, para el diagnostico. Opcional: no sube la version. */
-  z.strictObject({ kind: z.literal('error'), message: z.string().min(1), raw: z.string().optional() }),
+  /** `raw`: lo que el modelo alcanzo a escribir antes del fallo, para el diagnostico. `keyFailure`: el proveedor rechazo la clave. Opcionales: no suben la version. */
+  z.strictObject({ kind: z.literal('error'), message: z.string().min(1), raw: z.string().optional(), keyFailure: z.enum(['auth', 'credit']).optional() }),
 ])
 export type ResolveLine = z.infer<typeof ResolveLine>
 

@@ -1,6 +1,6 @@
 import { ENGINE_CONTRACT_VERSION, ENGINE_HEADERS, PackValidateRequest, ProjectRequest, ProviderConfig, ResolveTurnRequest, SuggestRequest, ValidateEventsRequest, type LintMode, type ProbeResponse } from '@rpg-ngn/engine-contract'
 import { GENRES, PLAY_MODES, SESSION_LENGTHS, STORY_FORMATS, STORY_STYLES } from '@rpg-ngn/content'
-import { createProvider, redact, type ProviderDeps } from '@rpg-ngn/narrative'
+import { createProvider, GMProviderError, redact, type ProviderDeps } from '@rpg-ngn/narrative'
 import { tFor, type MessageKey } from '@rpg-ngn/i18n'
 import { Hono } from 'hono'
 import { stream } from 'hono/streaming'
@@ -166,7 +166,7 @@ export function createEngine(options: EngineOptions): Hono {
     try {
       return c.json(await suggestMore(parsed.data, { loadPack: (ref, language) => options.packs.get(ref, language), now, providers, lintMode: options.lintMode }))
     } catch (error) {
-      return c.json({ error: error instanceof Error ? error.message : String(error) }, 502)
+      return c.json({ error: error instanceof Error ? error.message : String(error), ...(error instanceof GMProviderError && error.keyFailure ? { keyFailure: error.keyFailure } : {}) }, 502)
     }
   })
 

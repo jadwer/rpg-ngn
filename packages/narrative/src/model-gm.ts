@@ -9,7 +9,7 @@ import { MILESTONE_NOTE, milestoneDue } from './pacing.js'
 import { buildKnowledgeView, lintText, markRevealed, type KnowledgeView } from './lint.js'
 import { systemPromptFor } from './prompt.js'
 import type { GMOutput, GMProbe, GMProvider, GMSuggestion, GMTurnContext, ProposedEvent } from './provider.js'
-import { GMProviderError, errorMessage, redact } from './redact.js'
+import { errorMessage, GMProviderError, keyFailureOf, redact } from './redact.js'
 
 /** Lo que el GM manda al modelo en un turno. */
 export interface ModelPrompt {
@@ -455,7 +455,7 @@ export class ModelGMProvider implements GMProvider {
       // produccion con mesas ajenas, porque el texto lleva la escena entera.
       if (wantsRawLog()) console.warn(`[gm raw ${this.transport.kind}/${this.transport.model}]\n${raw}\n[/gm raw]`)
     } catch (error) {
-      throw new GMProviderError(`el modelo ${this.transport.kind}/${this.transport.model} falló: ${errorMessage(error)}`, this.credential, raw)
+      throw new GMProviderError(`el modelo ${this.transport.kind}/${this.transport.model} falló: ${errorMessage(error)}`, this.credential, raw, keyFailureOf(error))
     }
 
     if (reply.finish === 'refusal') {
@@ -602,7 +602,7 @@ export class ModelGMProvider implements GMProvider {
         raw += next.value
       }
     } catch (error) {
-      throw new GMProviderError(`el modelo ${transport.kind}/${transport.model} falló: ${errorMessage(error)}`, this.credential)
+      throw new GMProviderError(`el modelo ${transport.kind}/${transport.model} falló: ${errorMessage(error)}`, this.credential, undefined, keyFailureOf(error))
     }
 
     const party = ctx.state.meta.sessions[ctx.turn.sessionId]?.party ?? []
