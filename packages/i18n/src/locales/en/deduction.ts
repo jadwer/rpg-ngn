@@ -1,7 +1,7 @@
 /** Hidden-role game (Night shift on the Persephone, 08-10). */
 export const deduction = {
   actionTurn: 'Action turn',
-  meeting: 'Meeting',
+  meeting: 'Meeting: vote',
   talk: 'Meeting: talk',
   talkHint: 'Say out loud what you saw and who you suspect. The vote is on the next turn.',
   said: 'What was said',

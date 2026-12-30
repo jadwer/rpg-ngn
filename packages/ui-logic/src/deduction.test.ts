@@ -24,7 +24,7 @@ const view = (patch: Partial<DeductionView> = {}): DeductionView => ({
 describe('deduccion social en la mesa', () => {
   it('cabecera, rol propio, tareas y avisos', () => {
     expect(deductionHeader(view())).toBe('Turno de acción · Tareas 2 de 9 · 3 con vida')
-    expect(deductionHeader(view({ phase: 'reunion' }))).toBe('Reunión · Tareas 2 de 9 · 3 con vida')
+    expect(deductionHeader(view({ phase: 'reunion' }))).toBe('Reunión: se vota · Tareas 2 de 9 · 3 con vida')
     expect(deductionRole(view())).toMatchObject({ title: 'Eres tripulante', tone: 'crew' })
     expect(deductionRole(view({ me: { ...view().me!, role: 'huesped' } }))).toMatchObject({ title: 'Eres el Huésped', tone: 'host' })
     expect(deductionRole(view({ me: { ...view().me!, alive: false } }))?.tone).toBe('ghost')

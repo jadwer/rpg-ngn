@@ -4,7 +4,7 @@ import { t, type Language } from '@rpg-ngn/i18n'
 import { ApiError, NetworkError, memberOf, packMapUrl, packPortraitUrl, randomKey, type ApiClient, type PackCharacter, type PackNpc, type PackMapView, type PackSheets, type TableSummary, type TableViewer } from '@rpg-ngn/api-client'
 import type { CharacterState } from '@rpg-ngn/core'
 import type { LoadedPack } from '@rpg-ngn/content'
-import { blocksForSeat, countdown, deductionProgress, wishCharacter, deductionRoomName, tableLanguageOf, worldLanguages, countdownSecondsOf, diceModeOf, blocksFromApi, characterNameFrom, emptyTableText, freeCharacters, freeRemoteCharacters, groupBlocks, hostOf, latestNarrationStart, narratorBadge, endingCloseLabel, latestEnding, latestRecap, latestSceneImage, pacingLine, withoutImages, nextFreeTurnText, narratorLabel, narratorsToFlag, remoteCharacterNames, seats, seatsSummary, sheetSourceFrom, sheetSourceOf, speakerResolverFor, startCard, suggestedSessionCode, tableSubtitle, tableTitle, takenCharacters, turnLine, turnProgress, waitingPhrase, type EndingBlock, type NarratorBadge, type Seat, type ViewMode } from '@rpg-ngn/ui-logic'
+import { blocksForSeat, countdown, deductionProgress, wishCharacter, deductionPhase, deductionRoomName, tableLanguageOf, worldLanguages, countdownSecondsOf, diceModeOf, blocksFromApi, characterNameFrom, emptyTableText, freeCharacters, freeRemoteCharacters, groupBlocks, hostOf, latestNarrationStart, narratorBadge, endingCloseLabel, latestEnding, latestRecap, latestSceneImage, pacingLine, withoutImages, nextFreeTurnText, narratorLabel, narratorsToFlag, remoteCharacterNames, seats, seatsSummary, sheetSourceFrom, sheetSourceOf, speakerResolverFor, startCard, suggestedSessionCode, tableSubtitle, tableTitle, takenCharacters, turnLine, turnProgress, waitingPhrase, type EndingBlock, type NarratorBadge, type Seat, type ViewMode } from '@rpg-ngn/ui-logic'
 import { type PointerEvent as ReactPointerEvent, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { sheetEntries } from '../lib/sheets'
 import { useNarrator } from '../lib/narrator'
@@ -829,7 +829,7 @@ export function TableScreen({ client, table, user, pack, remoteNames = {}, onTab
             <div className="scene-caption hide-on-screen">
               {turn ? (
                 <span className="pill">
-                  <b>{pacingLine(snapshot?.pacing) ?? t('tableScreen.turnoNumero', { number: turn.number })}</b> {progress.narrating ? t('tableScreen.elDirectorNarra') : progress.complete ? t('tableScreen.todosRespondieron') : t('tableScreen.faseDeAcciones')}
+                  <b>{pacingLine(snapshot?.pacing) ?? t('tableScreen.turnoNumero', { number: turn.number })}</b> {progress.narrating ? t('tableScreen.elDirectorNarra') : progress.complete ? t('tableScreen.todosRespondieron') : deduction ? deductionPhase(deduction) : t('tableScreen.faseDeAcciones')}
                 </span>
               ) : null}
             </div>
@@ -851,7 +851,7 @@ export function TableScreen({ client, table, user, pack, remoteNames = {}, onTab
             <section className="scene-hero hide-on-screen" style={heroStyle} aria-label={t('tableScreen.escena')}>
               {turn ? (
                 <span className="pill">
-                  <b>{pacingLine(snapshot?.pacing) ?? t('tableScreen.turnoNumero', { number: turn.number })}</b> {progress.narrating ? t('tableScreen.elDirectorNarra') : progress.complete ? t('tableScreen.todosRespondieron') : t('tableScreen.faseDeAcciones')}
+                  <b>{pacingLine(snapshot?.pacing) ?? t('tableScreen.turnoNumero', { number: turn.number })}</b> {progress.narrating ? t('tableScreen.elDirectorNarra') : progress.complete ? t('tableScreen.todosRespondieron') : deduction ? deductionPhase(deduction) : t('tableScreen.faseDeAcciones')}
                 </span>
               ) : null}
               <div className="kicker">{packName ?? table.name}</div>

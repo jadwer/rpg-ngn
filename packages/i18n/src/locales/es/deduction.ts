@@ -1,7 +1,7 @@
 /** Partida de roles ocultos (Turno de noche en la Persefone, 08-10). */
 export const deduction = {
   actionTurn: 'Turno de acción',
-  meeting: 'Reunión',
+  meeting: 'Reunión: se vota',
   talk: 'Reunión: se habla',
   talkHint: 'Digan en voz alta qué vieron y de quién sospechan. En el turno que viene se vota.',
   said: 'Lo que se dijo',

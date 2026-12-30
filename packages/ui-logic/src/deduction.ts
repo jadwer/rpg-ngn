@@ -8,9 +8,14 @@ import { t } from '@rpg-ngn/i18n'
  * solo se decide como se dice. Web y app usan lo mismo.
  */
 
+/** En que esta la mesa: actuar, hablar o votar. */
+export function deductionPhase(view: DeductionView): string {
+  return view.phase === 'reunion' ? t('deduction.meeting') : view.phase === 'debate' ? t('deduction.talk') : t('deduction.actionTurn')
+}
+
 /** La linea de cabecera: fase, tareas de la tripulacion y cuantos siguen vivos. */
 export function deductionHeader(view: DeductionView): string {
-  return [view.phase === 'reunion' ? t('deduction.meeting') : view.phase === 'debate' ? t('deduction.talk') : t('deduction.actionTurn'), t('deduction.tasks', { done: view.tasks.done, total: view.tasks.total }), t('deduction.aliveCount', { count: view.alive.length })].join(' · ')
+  return [deductionPhase(view), t('deduction.tasks', { done: view.tasks.done, total: view.tasks.total }), t('deduction.aliveCount', { count: view.alive.length })].join(' · ')
 }
 
 /** El rol propio con su consejo, o el aviso de fantasma. Null si quien mira no juega. */
