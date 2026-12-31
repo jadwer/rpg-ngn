@@ -2,6 +2,7 @@ import { parseVoiceSettings, type VoiceSettings } from '@rpg-ngn/ui-logic'
 import Constants from 'expo-constants'
 import * as SecureStore from 'expo-secure-store'
 import { createDrafts } from './drafts'
+import { inPieces } from './pieces'
 import { isUnusableServerUrl, PUBLIC_SERVER_URL, startingServerUrl } from './server-url'
 
 /**
@@ -67,7 +68,7 @@ async function write(key: string, value: string | null): Promise<void> {
 }
 
 /** Lo que se estaba escribiendo en la mesa. */
-export const drafts = createDrafts({ read: () => read(KEYS.draft), write: (value) => write(KEYS.draft, value) })
+export const drafts = createDrafts(inPieces(read, write, KEYS.draft))
 
 export const storage = {
   async serverUrl(): Promise<string> {

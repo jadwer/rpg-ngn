@@ -63,7 +63,8 @@ export function createDrafts(store: DraftStore) {
       await running
       try {
         const raw = await store.read()
-        if (raw !== null && ownerOf(raw) !== userId) await put(null)
+        // Null puede ser un texto al que le falta un trozo: tampoco se queda.
+        if (raw === null || ownerOf(raw) !== userId) await put(null)
       } catch {
         // Sin almacen no hay nada que borrar.
       }
