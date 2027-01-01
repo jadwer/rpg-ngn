@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { resource } from './resource.js'
-import { characterState, emptyWorld, ensureNpc, npcState, requireCharacter, updateCharacter, updateNpc } from './state.js'
+import { characterState, emptyWorld, ensureNpc, npcState, requireCharacter, updateCharacter, updateNpc, usesSpent } from './state.js'
 
 describe('world state', () => {
   const world = { ...emptyWorld(), characters: { zahira: characterState('zahira', resource(10)) } }
@@ -34,5 +34,15 @@ describe('world state', () => {
     const again = updateNpc(next, 'tomas', (n) => ({ ...n, inventory: [] }))
     expect(again.npcs['tomas']?.inventory).toHaveLength(0)
     expect(next.npcs['tomas']?.inventory).toHaveLength(1)
+  })
+  it('usesSpent cuenta los usos de esta sesion y olvida los de otra', () => {
+    const custom = { uses: { session: 'ses-002', spent: { barrido: 2, raro: 'dos' } } }
+
+    expect(usesSpent(custom, 'ses-002', 'barrido')).toBe(2)
+    expect(usesSpent(custom, 'ses-002', 'otra')).toBe(0)
+    expect(usesSpent(custom, 'ses-002', 'raro')).toBe(0)
+    expect(usesSpent(custom, 'ses-003', 'barrido')).toBe(0)
+    expect(usesSpent({ uses: { session: 'ses-002' } }, 'ses-002', 'barrido')).toBe(0)
+    expect(usesSpent(undefined, 'ses-002', 'barrido')).toBe(0)
   })
 })
